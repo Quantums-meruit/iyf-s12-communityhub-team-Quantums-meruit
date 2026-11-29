@@ -1,3 +1,17 @@
+
+
+Week {10}: Full Stack Community Hub
+
+## Lead
+- **Name:** joseph kinyanjui
+- **GitHub:** [@Quantums-meruit](https://github.com/Quantus-meruit)
+- **Da# Week {Number}:
+
+## member
+- **Name:** 
+- **GitHub:** [@MaisoriKitayama](https://github.com/MaisoriKitayama)
+- **Date:** Month Day, Yearte:** November 29th, 2026
+
 # CommunityHub
 
 CommunityHub is a React-based community platform built by the IYF Season 12 team. It provides a shared space where members can publish posts, interact with community content, and view member information.
