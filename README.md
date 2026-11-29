@@ -10,7 +10,7 @@ Week {10}: Full Stack Community Hub
 ## member
 - **Name:** 
 - **GitHub:** [@MaisoriKitayama](https://github.com/MaisoriKitayama)
-- **Date:** Month Day, Yearte:** November 29th, 2026
+- **Date:** November 29th, 2026
 
 # CommunityHub
 
