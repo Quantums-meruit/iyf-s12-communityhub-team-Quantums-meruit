@@ -11,6 +11,18 @@ app.get("/", (req, res) => {
   res.send("Welcome to the CommunityHub API!");
 });
 
+// Handle GET requests to the about page
+app.get("/about", (req, res) => {
+  res.send("CommunityHub API - A platform for connecting communities.");
+});
+
+// Return the current server date and time
+app.get("/api/time", (req, res) => {
+  res.json({
+    currentTime: new Date().toISOString(),
+  });
+});
+
 // Start the server and listen for incoming requests
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);
