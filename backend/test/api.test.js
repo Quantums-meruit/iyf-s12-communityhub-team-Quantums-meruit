@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const { after, before, test } = require("node:test");
 const app = require("../src/app");
-const { comments } = require("../src/data/store");
+const { comments, posts } = require("../src/data/store");
 
 let server;
 let baseUrl;
@@ -65,10 +65,34 @@ test("CommunityHub API supports posts, users, comments, and validation", async (
     assert.equal(newest.posts[0].author, "brian");
     assert.ok(newest.posts.every((post) => post.createdAt));
 
-    const popularResponse = await fetch(`${baseUrl}/api/posts?sort=popular`);
-    const popular = await popularResponse.json();
-    assert.equal(popularResponse.status, 200);
-    assert.ok(Array.isArray(popular.posts));
+    const oldestResponse = await fetch(`${baseUrl}/api/posts?sort=newest&order=asc`);
+    const oldest = await oldestResponse.json();
+    assert.equal(oldestResponse.status, 200);
+    assert.equal(oldest.posts[0].author, "amina");
+
+    const originalLikes = posts.map((post) => post.likes);
+    try {
+      posts[0].likes = 10;
+      posts[1].likes = 20;
+
+      const popularDescResponse = await fetch(
+        `${baseUrl}/api/posts?sort=popular&order=desc`
+      );
+      const popularDesc = await popularDescResponse.json();
+      assert.equal(popularDescResponse.status, 200);
+      assert.equal(popularDesc.posts[0].author, "brian");
+
+      const popularAscResponse = await fetch(
+        `${baseUrl}/api/posts?sort=popular&order=asc`
+      );
+      const popularAsc = await popularAscResponse.json();
+      assert.equal(popularAscResponse.status, 200);
+      assert.equal(popularAsc.posts[0].author, "amina");
+    } finally {
+      posts.forEach((post, index) => {
+        post.likes = originalLikes[index];
+      });
+    }
   });
 
   let postId;
