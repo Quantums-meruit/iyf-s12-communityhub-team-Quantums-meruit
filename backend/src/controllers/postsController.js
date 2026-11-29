@@ -62,13 +62,20 @@ const getAllPosts = (req, res) => {
     });
   }
 
+  const effectiveOrder =
+    req.query.order === undefined && ["newest", "popular"].includes(sort)
+      ? "desc"
+      : order;
+
   results.sort((a, b) => {
     if (sort === "newest") {
-      return new Date(b.createdAt) - new Date(a.createdAt);
+      const difference = new Date(a.createdAt) - new Date(b.createdAt);
+      return effectiveOrder === "asc" ? difference : -difference;
     }
 
     if (sort === "popular") {
-      return b.likes - a.likes;
+      const difference = a.likes - b.likes;
+      return effectiveOrder === "asc" ? difference : -difference;
     }
 
     const first = a[sort];
