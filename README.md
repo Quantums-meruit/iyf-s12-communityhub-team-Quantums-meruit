@@ -13,7 +13,7 @@ Week {10}: Full Stack Community Hub
 
 # CommunityHub
 
-CommunityHub is a React-based community platform built by the IYF Season 12 team. It provides a shared space where members can publish posts, interact with community content, and view member information.
+CommunityHub is a community platform built by the IYF Season 12 team. It provides a shared space where members can publish posts, interact with community content, and view member information.
 
 ## Features
 
@@ -25,6 +25,7 @@ CommunityHub is a React-based community platform built by the IYF Season 12 team
 - Persist locally created posts and likes in browser local storage.
 - Display responsive community navigation, member information, and shared page sections.
 - Practice React fundamentals through individual Week 8 exercises.
+- Run an Express backend with in-memory posts, users, and comments APIs.
 
 ## Technology
 
@@ -51,6 +52,15 @@ CommunityHub is a React-based community platform built by the IYF Season 12 team
 │   │   └── main.jsx
 │   ├── index.html
 │   └── package.json
+├── backend/
+│   ├── exercises/            # Individual Node.js exercises
+│   ├── src/
+│   │   ├── controllers/      # API request handlers
+│   │   ├── data/             # In-memory development data
+│   │   ├── middleware/       # Logging, validation, and error handling
+│   │   └── routes/           # API route definitions
+│   ├── .env.example
+│   └── server.js
 ├── .gitignore
 ├── CONTRIBUTORS.md
 └── README.md
@@ -116,3 +126,32 @@ Lighthouse audits were run in Chrome using the same Navigation mode and Desktop 
 The Week 9 version retained the original Accessibility, Best Practices, and SEO scores, while Performance increased by 3 points. Lighthouse scores can vary between runs and environments.
 
 See [CONTRIBUTORS.md](CONTRIBUTORS.md) for the team contribution areas.
+
+## Backend API
+
+The backend runs from the `backend/` directory. Copy `.env.example` to `.env`,
+then install dependencies and start the server:
+
+```bash
+cd backend
+npm install
+npm start
+```
+
+Use `npm run dev` for Node's watch mode and `npm test` to run the API tests.
+The default server URL is `http://localhost:3000`; set `PORT` in `.env` to
+change it. Data is held in memory and resets when the server restarts.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/` / `/about` | Welcome and API information pages |
+| GET | `/api/health` / `/api/time` | API health status and current time |
+| GET | `/old-page` | Redirect example that points to `/new-page` |
+| GET | `/api/posts` | List posts; supports `author`, `search`, `page`, `limit`, `sort`, and `order` query parameters |
+| GET | `/api/posts/:id` | Get a post |
+| POST | `/api/posts` | Create a post (`title`, `content`, `author`) |
+| PUT | `/api/posts/:id` | Replace a post (`title`, `content`, `author`) |
+| DELETE | `/api/posts/:id` | Delete a post |
+| GET / POST | `/api/posts/:postId/comments` | List or add comments for a post |
+| DELETE | `/api/posts/:postId/comments/:commentId` | Delete a comment |
+| GET / POST | `/api/users` | List users or create a validated user |
