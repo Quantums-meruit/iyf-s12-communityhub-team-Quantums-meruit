@@ -1,3 +1,4 @@
+
 const express = require("express");
 
 // Create an Express application
@@ -14,6 +15,16 @@ app.get("/", (req, res) => {
 // Handle GET requests to the about page
 app.get("/about", (req, res) => {
   res.send("CommunityHub API - A platform for connecting communities.");
+});
+
+// Handle requests for a specific post using its ID
+app.get("/posts/:id", (req, res) => {
+  const postId = req.params.id;
+
+  res.json({
+    message: "Post retrieved successfully",
+    postId: postId,
+  });
 });
 
 // Return the current server date and time
