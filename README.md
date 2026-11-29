@@ -5,7 +5,6 @@ Week {10}: Full Stack Community Hub
 ## Lead
 - **Name:** joseph kinyanjui
 - **GitHub:** [@Quantums-meruit](https://github.com/Quantus-meruit)
-- **Da# Week {Number}:
 
 ## member
 - **Name:** 
