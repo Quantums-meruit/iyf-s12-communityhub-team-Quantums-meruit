@@ -7,8 +7,8 @@ Week {10}: Full Stack Community Hub
 - **GitHub:** [@Quantums-meruit](https://github.com/Quantus-meruit)
 
 ## member
-- **Name:** 
-- **GitHub:** [@MaisoriKitayama](https://github.com/MaisoriKitayama)
+- **Name:** Jeff Evans
+- **GitHub:** [@Mr-Robot](https://github.com/WairimuEvans)
 - **Date:** November 29th, 2026
 
 # CommunityHub
