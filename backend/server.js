@@ -1,11 +1,36 @@
 ﻿require("dotenv").config();
 
 const app = require("./src/app");
+const connectDB = require("./src/config/database");
+const seedDatabase = require("./src/models/seed");
 
 const PORT = process.env.PORT || 3000;
 const NODE_ENV = process.env.NODE_ENV || "development";
 
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
-  console.log(`Running in ${NODE_ENV} mode`);
-});
+const startServer = async () => {
+  try {
+    await connectDB();
+
+    if (NODE_ENV === "development") {
+      await seedDatabase();
+      console.log("Development database seed complete");
+    }
+
+    app.listen(PORT, () => {
+      console.log(`Server is running on http://localhost:${PORT}`);
+      console.log(`Running in ${NODE_ENV} mode`);
+    });
+  } catch (error) {
+    console.error("Failed to start server:", error.message);
+    await require("mongoose").disconnect().catch(() => {});
+    throw error;
+  }
+};
+
+if (require.main === module) {
+  startServer().catch(() => {
+    process.exitCode = 1;
+  });
+}
+
+module.exports = startServer;

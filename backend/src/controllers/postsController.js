@@ -1,200 +1,150 @@
-const { posts, comments, getNextId } = require("../data/store");
+const Post = require("../models/Post");
+const Comment = require("../models/Comment");
+const { nextId } = require("../models/Counter");
+const parseNumericId = require("../utils/numericId");
 
-// GET /api/posts
-// Supports author filtering, text search, pagination and sorting.
-const getAllPosts = (req, res) => {
-  let results = [...posts];
+const serializePost = (post) => post.toJSON();
 
-  const {
-    author,
-    search,
-    page = "1",
-    limit = "10",
-    sort = "id",
-    order = "asc",
-  } = req.query;
+const getAllPosts = async (req, res, next) => {
+  try {
+    const {
+      author,
+      search,
+      page = "1",
+      limit = "10",
+      sort = "id",
+      order = "asc",
+    } = req.query;
 
-  if (
-    (author !== undefined && typeof author !== "string") ||
-    (search !== undefined && typeof search !== "string") ||
-    typeof sort !== "string" ||
-    typeof order !== "string"
-  ) {
-    return res.status(400).json({ error: "Invalid query parameter." });
-  }
+    if ((author !== undefined && typeof author !== "string") ||
+        (search !== undefined && typeof search !== "string") ||
+        typeof sort !== "string" || typeof order !== "string") {
+      return res.status(400).json({ error: "Invalid query parameter." });
+    }
 
-  // Filter by author (case-insensitive).
-  if (author) {
-    results = results.filter(
-      (post) => post.author.toLowerCase() === author.toLowerCase()
-    );
-  }
+    const allowedSortFields = ["id", "title", "author", "likes", "newest", "popular"];
+    if (!allowedSortFields.includes(sort)) {
+      return res.status(400).json({
+        error: "Invalid sort field. Use id, title, author, likes, newest or popular.",
+      });
+    }
 
-  // Search post titles and content.
-  if (search) {
-    const term = search.toLowerCase();
-    results = results.filter(
-      (post) =>
-        post.title.toLowerCase().includes(term) ||
-        post.content.toLowerCase().includes(term)
-    );
-  }
+    if (!["asc", "desc"].includes(order)) {
+      return res.status(400).json({ error: "Invalid sort order. Use asc or desc." });
+    }
 
-  // Sort by a supported field.
-  const allowedSortFields = [
-    "id",
-    "title",
-    "author",
-    "likes",
-    "newest",
-    "popular",
-  ];
-  if (!allowedSortFields.includes(sort)) {
-    return res.status(400).json({
-      error:
-        "Invalid sort field. Use id, title, author, likes, newest or popular.",
-    });
-  }
+    const pageNumber = Number(page);
+    const pageSize = Number(limit);
+    if (!Number.isInteger(pageNumber) || !Number.isInteger(pageSize) ||
+        pageNumber < 1 || pageSize < 1 || pageSize > 100) {
+      return res.status(400).json({
+        error: "Page must be positive and limit must be between 1 and 100.",
+      });
+    }
 
-  if (!["asc", "desc"].includes(order)) {
-    return res.status(400).json({
-      error: "Invalid sort order. Use asc or desc.",
-    });
-  }
+    const filter = {};
+    if (author) filter.author = new RegExp(`^${author.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+    if (search) {
+      const term = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      filter.$or = [{ title: term }, { content: term }];
+    }
 
-  const effectiveOrder =
-    req.query.order === undefined && ["newest", "popular"].includes(sort)
+    const effectiveOrder = req.query.order === undefined && ["newest", "popular"].includes(sort)
       ? "desc"
       : order;
+    const mongoSortField = sort === "newest" ? "createdAt" : sort === "popular" ? "likes" : sort;
+    const mongoSort = { [mongoSortField]: effectiveOrder === "asc" ? 1 : -1 };
 
-  results.sort((a, b) => {
-    if (sort === "newest") {
-      const difference = new Date(a.createdAt) - new Date(b.createdAt);
-      return effectiveOrder === "asc" ? difference : -difference;
-    }
+    const total = await Post.countDocuments(filter);
+    const posts = await Post.find(filter)
+      .sort(mongoSort)
+      .skip((pageNumber - 1) * pageSize)
+      .limit(pageSize);
 
-    if (sort === "popular") {
-      const difference = a.likes - b.likes;
-      return effectiveOrder === "asc" ? difference : -difference;
-    }
-
-    const first = a[sort];
-    const second = b[sort];
-
-    if (typeof first === "string") {
-      return order === "asc"
-        ? first.localeCompare(second)
-        : second.localeCompare(first);
-    }
-
-    return order === "asc" ? first - second : second - first;
-  });
-
-  // Validate pagination.
-  const pageNumber = Number(page);
-  const pageSize = Number(limit);
-
-  if (
-    !Number.isInteger(pageNumber) ||
-    !Number.isInteger(pageSize) ||
-    pageNumber < 1 ||
-    pageSize < 1 ||
-    pageSize > 100
-  ) {
-    return res.status(400).json({
-      error: "Page must be positive and limit must be between 1 and 100.",
+    res.status(200).json({
+      total,
+      page: pageNumber,
+      limit: pageSize,
+      totalPages: Math.ceil(total / pageSize),
+      posts: posts.map(serializePost),
     });
+  } catch (error) {
+    next(error);
   }
-
-  const total = results.length;
-  const start = (pageNumber - 1) * pageSize;
-  const paginatedPosts = results.slice(start, start + pageSize);
-
-  res.status(200).json({
-    total,
-    page: pageNumber,
-    limit: pageSize,
-    totalPages: Math.ceil(total / pageSize),
-    posts: paginatedPosts,
-  });
 };
 
-const getPostById = (req, res) => {
-  const postId = Number(req.params.id);
-  const post = posts.find((item) => item.id === postId);
+const getPostById = async (req, res, next) => {
+  try {
+    const postId = parseNumericId(req.params.id);
+    if (postId === null) return res.status(404).json({ error: "Post not found" });
 
-  if (!post) {
-    return res.status(404).json({ error: "Post not found" });
+    const post = await Post.findOne({ id: postId });
+    if (!post) return res.status(404).json({ error: "Post not found" });
+    res.status(200).json(serializePost(post));
+  } catch (error) {
+    next(error);
   }
-
-  res.status(200).json(post);
 };
 
-const createPost = (req, res) => {
-  const { title, content, author } = req.body;
-
-  if (!title || !content || !author) {
-    return res.status(400).json({
-      error: "Title, content and author are required",
-    });
-  }
-
-  const newPost = {
-    id: getNextId(),
-    title,
-    content,
-    author,
-    createdAt: new Date().toISOString(),
-    likes: 0,
-  };
-
-  posts.push(newPost);
-  res.status(201).json(newPost);
-};
-
-const updatePost = (req, res) => {
-  const postId = Number(req.params.id);
-  const post = posts.find((item) => item.id === postId);
-
-  if (!post) {
-    return res.status(404).json({ error: "Post not found" });
-  }
-
-  const { title, content, author } = req.body;
-
-  if (!title || !content || !author) {
-    return res.status(400).json({
-      error: "Title, content and author are required",
-    });
-  }
-
-  post.title = title;
-  post.content = content;
-  post.author = author;
-  post.updatedAt = new Date().toISOString();
-
-  res.status(200).json(post);
-};
-
-const deletePost = (req, res) => {
-  const postId = Number(req.params.id);
-  const postIndex = posts.findIndex((item) => item.id === postId);
-
-  if (postIndex === -1) {
-    return res.status(404).json({ error: "Post not found" });
-  }
-
-  const deletedPost = posts.splice(postIndex, 1)[0];
-  for (let index = comments.length - 1; index >= 0; index -= 1) {
-    if (comments[index].postId === postId) {
-      comments.splice(index, 1);
+const createPost = async (req, res, next) => {
+  try {
+    const { title, content, author } = req.body;
+    if (!title || !content || !author) {
+      return res.status(400).json({ error: "Title, content and author are required" });
     }
-  }
 
-  res.status(200).json({
-    message: "Post deleted successfully",
-    post: deletedPost,
-  });
+    const post = await Post.create({
+      id: await nextId("post"),
+      title,
+      content,
+      author,
+      likes: 0,
+    });
+    res.status(201).json(serializePost(post));
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updatePost = async (req, res, next) => {
+  try {
+    const postId = parseNumericId(req.params.id);
+    if (postId === null) return res.status(404).json({ error: "Post not found" });
+
+    const post = await Post.findOne({ id: postId });
+    if (!post) return res.status(404).json({ error: "Post not found" });
+
+    const { title, content, author } = req.body;
+    if (!title || !content || !author) {
+      return res.status(400).json({ error: "Title, content and author are required" });
+    }
+
+    post.title = title;
+    post.content = content;
+    post.author = author;
+    await post.save();
+    res.status(200).json(serializePost(post));
+  } catch (error) {
+    next(error);
+  }
+};
+
+const deletePost = async (req, res, next) => {
+  try {
+    const postId = parseNumericId(req.params.id);
+    if (postId === null) return res.status(404).json({ error: "Post not found" });
+
+    const post = await Post.findOneAndDelete({ id: postId });
+    if (!post) return res.status(404).json({ error: "Post not found" });
+
+    await Comment.deleteMany({ postId });
+    res.status(200).json({
+      message: "Post deleted successfully",
+      post: serializePost(post),
+    });
+  } catch (error) {
+    next(error);
+  }
 };
 
 module.exports = {
