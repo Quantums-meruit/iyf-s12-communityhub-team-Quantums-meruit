@@ -11,7 +11,7 @@ Complete the Day 5 authorization rule: regular members can edit only their own p
 - Permit the post owner or a user whose stored role is `admin` to update the title and content.
 - Continue returning `404 Post not found` to non-owners, avoiding disclosure of another member's resource.
 - Preserve owner-only post deletion; admin override applies to editing only.
-- Add a dedicated API test covering missing authentication, ordinary-member denial, owner editing, admin editing, and the unchanged delete restriction.
+- Add a dedicated API test covering missing authentication, ordinary-member denial, owner editing, admin editing of both owned and legacy posts, and the unchanged delete restriction.
 - Update the backend API endpoint documentation.
 
 ## Security notes
@@ -36,6 +36,7 @@ The test file is included, but the runtime suite has not been executed in this e
 1. `feat(authz): allow admins to edit any post`
 2. `test(authz): cover admin post editing permissions`
 3. `docs(authz): document admin post editing permission`
+4. `docs(authz): add Day 5 admin editing notes`
 
 ## Review status
 
