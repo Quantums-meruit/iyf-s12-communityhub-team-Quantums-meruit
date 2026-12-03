@@ -1,0 +1,68 @@
+.profile-page {
+  max-width: 52rem;
+}
+
+.profile-message {
+  margin: 0;
+  color: #26734d;
+  font-size: 0.9rem;
+}
+
+.profile-message--error {
+  color: #b42318;
+}
+
+.profile-details,
+.profile-editor {
+  padding: 1.25rem;
+  border: 1px solid #e2e7f0;
+  border-radius: 0.85rem;
+  background: #fff;
+}
+
+.profile-details h2,
+.profile-editor h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.profile-details dl {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0 0;
+}
+
+.profile-details dl > div {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.profile-details dt {
+  color: #7a8497;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.profile-details dd {
+  margin: 0;
+  color: #354158;
+}
+
+.profile-editor > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.profile-editor form {
+  display: grid;
+  gap: 1rem;
+}
+
+.profile-editor__note {
+  margin: 0;
+  color: #647087;
+  font-size: 0.82rem;
+}
