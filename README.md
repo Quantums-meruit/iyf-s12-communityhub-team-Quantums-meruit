@@ -25,7 +25,7 @@ CommunityHub is a community platform built by the IYF Season 12 team. It provide
 - Persist locally created posts and likes in browser local storage.
 - Display responsive community navigation, member information, and shared page sections.
 - Practice React fundamentals through individual Week 8 exercises.
-- Run an Express backend with in-memory posts, users, and comments APIs.
+- Run an Express backend backed by MongoDB for persistent posts, users, and comments.
 
 ## Technology
 
@@ -56,7 +56,7 @@ CommunityHub is a community platform built by the IYF Season 12 team. It provide
 │   ├── exercises/            # Individual Node.js exercises
 │   ├── src/
 │   │   ├── controllers/      # API request handlers
-│   │   ├── data/             # In-memory development data
+│   │   ├── models/           # Mongoose database models
 │   │   ├── middleware/       # Logging, validation, and error handling
 │   │   └── routes/           # API route definitions
 │   ├── .env.example
@@ -140,7 +140,14 @@ npm start
 
 Use `npm run dev` for Node's watch mode and `npm test` to run the API tests.
 The default server URL is `http://localhost:3000`; set `PORT` in `.env` to
-change it. Data is held in memory and resets when the server restarts.
+change it.
+
+CommunityHub uses MongoDB with Mongoose for persistent posts, users, comments,
+and numeric application IDs. Copy `.env.example` to `.env`, set
+`MONGODB_URI` to your local or hosted MongoDB connection string, and keep
+`.env` private. Never commit real credentials. In development, startup performs
+safe repeatable seed operations for the two demo posts and users; production
+startup does not seed or overwrite records.
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |

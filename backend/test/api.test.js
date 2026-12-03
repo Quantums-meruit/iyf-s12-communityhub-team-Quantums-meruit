@@ -1,15 +1,34 @@
 const assert = require("node:assert/strict");
-const { after, before, test } = require("node:test");
+const { after, before, beforeEach, test } = require("node:test");
+const mongoose = require("mongoose");
+const { MongoMemoryServer } = require("mongodb-memory-server");
 const app = require("../src/app");
-const { comments, posts } = require("../src/data/store");
+const seedDatabase = require("../src/models/seed");
+const Post = require("../src/models/Post");
+const Comment = require("../src/models/Comment");
+const User = require("../src/models/User");
+const { Counter } = require("../src/models/Counter");
 
+let mongoServer;
 let server;
 let baseUrl;
 
 before(async () => {
+  mongoServer = await MongoMemoryServer.create();
+  await mongoose.connect(mongoServer.getUri());
+  await seedDatabase();
+
   server = app.listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+
+beforeEach(async () => {
+  await Post.deleteMany({ id: { $gt: 2 } });
+  await User.deleteMany({ id: { $gt: 2 } });
+  await Comment.deleteMany({});
+  await Post.updateMany({}, { $set: { likes: 0 } });
+  await seedDatabase();
 });
 
 after(async () => {
@@ -18,6 +37,8 @@ after(async () => {
       server.close((error) => (error ? reject(error) : resolve()));
     });
   }
+  await mongoose.disconnect();
+  if (mongoServer) await mongoServer.stop();
 });
 
 test("CommunityHub API supports posts, users, comments, and validation", async (t) => {
@@ -70,29 +91,22 @@ test("CommunityHub API supports posts, users, comments, and validation", async (
     assert.equal(oldestResponse.status, 200);
     assert.equal(oldest.posts[0].author, "amina");
 
-    const originalLikes = posts.map((post) => post.likes);
-    try {
-      posts[0].likes = 10;
-      posts[1].likes = 20;
+    await Post.updateOne({ id: 1 }, { $set: { likes: 10 } });
+    await Post.updateOne({ id: 2 }, { $set: { likes: 20 } });
 
-      const popularDescResponse = await fetch(
-        `${baseUrl}/api/posts?sort=popular&order=desc`
-      );
-      const popularDesc = await popularDescResponse.json();
-      assert.equal(popularDescResponse.status, 200);
-      assert.equal(popularDesc.posts[0].author, "brian");
+    const popularDescResponse = await fetch(
+      `${baseUrl}/api/posts?sort=popular&order=desc`
+    );
+    const popularDesc = await popularDescResponse.json();
+    assert.equal(popularDescResponse.status, 200);
+    assert.equal(popularDesc.posts[0].author, "brian");
 
-      const popularAscResponse = await fetch(
-        `${baseUrl}/api/posts?sort=popular&order=asc`
-      );
-      const popularAsc = await popularAscResponse.json();
-      assert.equal(popularAscResponse.status, 200);
-      assert.equal(popularAsc.posts[0].author, "amina");
-    } finally {
-      posts.forEach((post, index) => {
-        post.likes = originalLikes[index];
-      });
-    }
+    const popularAscResponse = await fetch(
+      `${baseUrl}/api/posts?sort=popular&order=asc`
+    );
+    const popularAsc = await popularAscResponse.json();
+    assert.equal(popularAscResponse.status, 200);
+    assert.equal(popularAsc.posts[0].author, "amina");
   });
 
   let postId;
@@ -117,6 +131,7 @@ test("CommunityHub API supports posts, users, comments, and validation", async (
     const readResponse = await fetch(`${baseUrl}/api/posts/${postId}`);
     assert.equal(readResponse.status, 200);
     assert.equal((await readResponse.json()).title, "Test post");
+    assert.equal((await Post.findOne({ id: postId })).title, "Test post");
 
     const updateResponse = await fetch(`${baseUrl}/api/posts/${postId}`, {
       method: "PUT",
@@ -131,6 +146,7 @@ test("CommunityHub API supports posts, users, comments, and validation", async (
     const updated = await updateResponse.json();
     assert.equal(updated.title, "Updated post");
     assert.ok(updated.updatedAt);
+    assert.equal((await Post.findOne({ id: postId })).content, "Updated by the API test.");
 
     const commentResponse = await fetch(
       `${baseUrl}/api/posts/${postId}/comments`,
@@ -150,7 +166,7 @@ test("CommunityHub API supports posts, users, comments, and validation", async (
       method: "DELETE",
     });
     assert.equal(deleteResponse.status, 200);
-    assert.equal(comments.some((item) => item.postId === postId), false);
+    assert.equal(await Comment.countDocuments({ postId }), 0);
 
     const missingResponse = await fetch(`${baseUrl}/api/posts/${postId}`);
     assert.equal(missingResponse.status, 404);
@@ -188,6 +204,81 @@ test("CommunityHub API supports posts, users, comments, and validation", async (
       { method: "DELETE" }
     );
     assert.equal(deleteCommentResponse.status, 200);
+  });
+
+  await t.test("rejects duplicate emails and malformed numeric IDs", async () => {
+    const firstResponse = await fetch(`${baseUrl}/api/users`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Unique User", email: "unique@example.com" }),
+    });
+    assert.equal(firstResponse.status, 201);
+
+    const duplicateResponse = await fetch(`${baseUrl}/api/users`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Duplicate User", email: "UNIQUE@example.com" }),
+    });
+    assert.equal(duplicateResponse.status, 400);
+    assert.deepEqual(await duplicateResponse.json(), {
+      error: "Email address is already registered",
+    });
+
+    const postResponse = await fetch(`${baseUrl}/api/posts/not-a-number`);
+    assert.equal(postResponse.status, 404);
+    assert.deepEqual(await postResponse.json(), { error: "Post not found" });
+
+    const userResponse = await fetch(`${baseUrl}/api/users/not-a-number`);
+    assert.equal(userResponse.status, 404);
+    assert.deepEqual(await userResponse.json(), { error: "User not found" });
+
+    const commentPostResponse = await fetch(`${baseUrl}/api/posts/not-a-number/comments`);
+    assert.equal(commentPostResponse.status, 404);
+    assert.deepEqual(await commentPostResponse.json(), { error: "Post not found" });
+
+    const commentIdResponse = await fetch(`${baseUrl}/api/posts/1/comments/not-a-number`, {
+      method: "DELETE",
+    });
+    assert.equal(commentIdResponse.status, 404);
+    assert.deepEqual(await commentIdResponse.json(), { error: "Comment not found" });
+  });
+
+  await t.test("allocates unique comment and post IDs", async () => {
+    const postOneResponse = await fetch(`${baseUrl}/api/posts`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Counter one", content: "First post", author: "tester" }),
+    });
+    const postTwoResponse = await fetch(`${baseUrl}/api/posts`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Counter two", content: "Second post", author: "tester" }),
+    });
+
+    const postOne = await postOneResponse.json();
+    const postTwo = await postTwoResponse.json();
+    assert.notEqual(postOne.id, postTwo.id);
+
+    const commentOneResponse = await fetch(`${baseUrl}/api/posts/1/comments`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ author: "tester", content: "First comment" }),
+    });
+    const commentTwoResponse = await fetch(`${baseUrl}/api/posts/1/comments`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ author: "tester", content: "Second comment" }),
+    });
+
+    const commentOne = await commentOneResponse.json();
+    const commentTwo = await commentTwoResponse.json();
+    assert.notEqual(commentOne.id, commentTwo.id);
+    assert.equal(await Comment.countDocuments({ id: { $in: [commentOne.id, commentTwo.id] } }), 2);
+
+    const postCounter = await Counter.findOne({ name: "post" });
+    const commentCounter = await Counter.findOne({ name: "comment" });
+    assert.ok(postCounter.value >= postTwo.id);
+    assert.ok(commentCounter.value >= commentTwo.id);
   });
 
   await t.test("returns 400 for malformed JSON", async () => {
