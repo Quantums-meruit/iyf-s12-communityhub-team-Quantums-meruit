@@ -648,3 +648,10 @@
     font-size: 0.76rem;
   }
 }
+
+
+.header-user {
+  color: #647087;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
