@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getCurrentUser, login, register } from './auth.js'
+import {
+  getCurrentUser,
+  getMyProfile,
+  login,
+  register,
+  updateMyProfile,
+} from './auth.js'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -58,6 +64,47 @@ describe('authentication API client', () => {
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/auth/me',
       expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: 'Bearer jwt-token' }),
+      }),
+    )
+  })
+
+  it('loads the signed-in member profile with the bearer token', async () => {
+    const profile = { id: 7, name: 'Member', username: 'member' }
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(profile), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(getMyProfile('jwt-token')).resolves.toEqual(profile)
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/users/me',
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: 'Bearer jwt-token' }),
+      }),
+    )
+  })
+
+  it('updates only the supplied profile fields', async () => {
+    const changes = { name: 'Updated Member', username: 'updated' }
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ user: { id: 7, ...changes } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await updateMyProfile('jwt-token', changes)
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/users/me',
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify(changes),
         headers: expect.objectContaining({ Authorization: 'Bearer jwt-token' }),
       }),
     )
