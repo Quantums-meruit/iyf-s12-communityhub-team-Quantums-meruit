@@ -26,6 +26,75 @@ const getUserById = async (req, res, next) => {
   }
 };
 
+const getMyProfile = (req, res) => {
+  return res.status(200).json(serializeUser(req.user));
+};
+
+const updateMyProfile = async (req, res, next) => {
+  try {
+    const body =
+      req.body && typeof req.body === "object" && !Array.isArray(req.body)
+        ? req.body
+        : {};
+    const allowedFields = ["name", "username"];
+    const suppliedFields = Object.keys(body);
+
+    if (
+      suppliedFields.length === 0 ||
+      suppliedFields.some((field) => !allowedFields.includes(field))
+    ) {
+      return res.status(400).json({
+        error: "Provide only name and/or username to update your profile",
+      });
+    }
+
+    if (Object.hasOwn(body, "name")) {
+      if (typeof body.name !== "string" || !body.name.trim()) {
+        return res.status(400).json({ error: "Name must be a non-empty string" });
+      }
+      req.user.name = body.name.trim();
+    }
+
+    if (Object.hasOwn(body, "username")) {
+      if (
+        typeof body.username !== "string" ||
+        body.username.trim().length < 3 ||
+        body.username.trim().length > 30
+      ) {
+        return res.status(400).json({
+          error: "Username must be between 3 and 30 characters",
+        });
+      }
+
+      const username = body.username.trim();
+      const existingUser = await User.findOne({
+        username,
+        _id: { $ne: req.user._id },
+      });
+
+      if (existingUser) {
+        return res.status(409).json({ error: "Username is already taken" });
+      }
+
+      req.user.username = username;
+    }
+
+    const updatedUser = await req.user.save();
+    return res.status(200).json({
+      message: "Profile updated successfully",
+      user: serializeUser(updatedUser),
+    });
+  } catch (error) {
+    if (error && error.code === 11000) {
+      return res.status(409).json({ error: "Username is already taken" });
+    }
+    if (error && error.name === "ValidationError") {
+      return res.status(400).json({ error: error.message });
+    }
+    return next(error);
+  }
+};
+
 const createUser = async (req, res, next) => {
   try {
     const { name, email } = req.body;
@@ -66,4 +135,6 @@ module.exports = {
   getAllUsers,
   getUserById,
   createUser,
+  getMyProfile,
+  updateMyProfile,
 };

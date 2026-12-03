@@ -371,4 +371,86 @@ test("CommunityHub API supports posts, users, comments, and validation", async (
     assert.equal(invalidTokenResponse.status, 401);
   });
 
+  await t.test("allows users to read and update only their own profile", async () => {
+    const register = async (username, email) => {
+      const response = await fetch(baseUrl + "/api/auth/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ username, email, password: "profile-test-password" }),
+      });
+      assert.equal(response.status, 201);
+      return response.json();
+    };
+
+    const first = await register("profile_owner", "profile.owner@example.com");
+    const second = await register("another_member", "another.member@example.com");
+
+    const unauthenticatedResponse = await fetch(baseUrl + "/api/users/me");
+    assert.equal(unauthenticatedResponse.status, 401);
+
+    const profileResponse = await fetch(baseUrl + "/api/users/me", {
+      headers: { authorization: "Bearer " + first.token },
+    });
+    const profile = await profileResponse.json();
+    assert.equal(profileResponse.status, 200);
+    assert.equal(profile.username, "profile_owner");
+    assert.equal(profile.email, "profile.owner@example.com");
+    assert.equal(profile.password, undefined);
+
+    const updateResponse = await fetch(baseUrl + "/api/users/me", {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + first.token,
+      },
+      body: JSON.stringify({ name: "Updated Profile Name", username: "updated_member" }),
+    });
+    const updated = await updateResponse.json();
+    assert.equal(updateResponse.status, 200);
+    assert.equal(updated.user.name, "Updated Profile Name");
+    assert.equal(updated.user.username, "updated_member");
+
+    const storedUser = await User.findOne({ email: "profile.owner@example.com" });
+    assert.equal(storedUser.name, "Updated Profile Name");
+    assert.equal(storedUser.username, "updated_member");
+
+    const duplicateUsernameResponse = await fetch(baseUrl + "/api/users/me", {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + first.token,
+      },
+      body: JSON.stringify({ username: "another_member" }),
+    });
+    assert.equal(duplicateUsernameResponse.status, 409);
+
+    const invalidUsernameResponse = await fetch(baseUrl + "/api/users/me", {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + first.token,
+      },
+      body: JSON.stringify({ username: "ab" }),
+    });
+    assert.equal(invalidUsernameResponse.status, 400);
+
+    const protectedFieldsResponse = await fetch(baseUrl + "/api/users/me", {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + first.token,
+      },
+      body: JSON.stringify({ role: "admin", email: "changed@example.com" }),
+    });
+    assert.equal(protectedFieldsResponse.status, 400);
+
+    const secondProfileResponse = await fetch(baseUrl + "/api/users/me", {
+      headers: { authorization: "Bearer " + second.token },
+    });
+    const secondProfile = await secondProfileResponse.json();
+    assert.equal(secondProfileResponse.status, 200);
+    assert.equal(secondProfile.username, "another_member");
+    assert.equal(secondProfile.email, "another.member@example.com");
+  });
+
 });
