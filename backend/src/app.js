@@ -38,6 +38,11 @@ app.get("/api/time", (req, res) => {
   });
 });
 
+// Keep the database smoke-test endpoint out of production deployments.
+if (process.env.NODE_ENV !== "production") {
+  app.use("/api/database-test", require("./routes/databaseTest"));
+}
+
 // API routes.
 app.use("/api", apiRoutes);
 
