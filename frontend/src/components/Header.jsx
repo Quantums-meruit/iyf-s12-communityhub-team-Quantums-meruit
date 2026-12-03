@@ -26,9 +26,14 @@ function Header() {
           Posts
         </NavLink>
         {user && (
-          <NavLink to="/create" className={({ isActive }) => isActive ? 'is-active' : undefined}>
-            Create post
-          </NavLink>
+          <>
+            <NavLink to="/create" className={({ isActive }) => isActive ? 'is-active' : undefined}>
+              Create post
+            </NavLink>
+            <NavLink to="/profile" className={({ isActive }) => isActive ? 'is-active' : undefined}>
+              Profile
+            </NavLink>
+          </>
         )}
         <NavLink to="/about" className={({ isActive }) => isActive ? 'is-active' : undefined}>
           About

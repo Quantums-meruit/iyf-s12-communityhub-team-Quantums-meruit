@@ -1,5 +1,10 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { getCurrentUser, login as loginRequest, register as registerRequest } from '../utils/auth.js'
+import {
+  getCurrentUser,
+  login as loginRequest,
+  register as registerRequest,
+  updateMyProfile as updateProfileRequest,
+} from '../utils/auth.js'
 
 const AuthContext = createContext(null)
 const TOKEN_KEY = 'communityhub:token'
@@ -77,6 +82,12 @@ function AuthProvider({ children }) {
     return authenticate(registerRequest, details)
   }
 
+  async function updateProfile(changes) {
+    const result = await updateProfileRequest(token, changes)
+    setUser(result.user)
+    return result.user
+  }
+
   function logout() {
     saveToken(null)
     setToken(null)
@@ -84,7 +95,7 @@ function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, updateProfile, logout }}>
       {children}
     </AuthContext.Provider>
   )

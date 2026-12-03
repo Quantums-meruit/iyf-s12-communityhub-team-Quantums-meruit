@@ -33,3 +33,11 @@ export function register(details) {
 export function getCurrentUser(token) {
   return request('/auth/me', { token })
 }
+
+export function getMyProfile(token) {
+  return request('/users/me', { token })
+}
+
+export function updateMyProfile(token, changes) {
+  return request('/users/me', { method: 'PATCH', token, body: changes })
+}

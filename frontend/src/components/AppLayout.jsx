@@ -7,7 +7,7 @@ import '../App.css'
 
 function AppLayout() {
   const { user } = useAuth()
-  const profile = user ? { ...user, name: user.username } : null
+  const profile = user ? { ...user, name: user.name || user.username } : null
 
   return (
     <section className="app" aria-label="CommunityHub application">
