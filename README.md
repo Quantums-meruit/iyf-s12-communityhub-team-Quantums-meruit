@@ -156,7 +156,7 @@ startup does not seed or overwrite records.
 | GET | `/old-page` | Redirect example that points to `/new-page` |
 | POST | `/api/auth/register` / `/api/auth/login` | Register or log in; returns a bearer token |
 | GET | `/api/auth/me` | Get the authenticated member (bearer token required) |
-| GET | `/api/users/me` / PATCH | Read or update the authenticated member's own profile (bearer token required) |
+| GET / PATCH | `/api/users/me` | Read or update the authenticated member's own profile (bearer token required) |
 | GET | `/api/posts` | List posts; supports `author`, `search`, `page`, `limit`, `sort`, and `order` query parameters |
 | GET | `/api/posts/:id` | Get a post |
 | POST | `/api/posts` | Create a post (`title`, `content`); bearer token required; author is taken from the token |
