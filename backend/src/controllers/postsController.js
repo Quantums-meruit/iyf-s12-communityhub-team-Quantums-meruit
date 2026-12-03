@@ -113,8 +113,14 @@ const updatePost = async (req, res, next) => {
     const postId = parseNumericId(req.params.id);
     if (postId === null) return res.status(404).json({ error: "Post not found" });
 
-    const post = await Post.findOne({ id: postId, authorId: req.user._id });
+    const post = await Post.findOne({ id: postId });
     if (!post) return res.status(404).json({ error: "Post not found" });
+
+    const isOwner = post.authorId && post.authorId.equals(req.user._id);
+    const isAdmin = req.user.role === "admin";
+    if (!isOwner && !isAdmin) {
+      return res.status(404).json({ error: "Post not found" });
+    }
 
     const { title, content } = req.body;
     if (!title || !content) {
