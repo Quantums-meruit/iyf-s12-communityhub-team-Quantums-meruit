@@ -160,7 +160,7 @@ startup does not seed or overwrite records.
 | GET | `/api/posts` | List posts; supports `author`, `search`, `page`, `limit`, `sort`, and `order` query parameters |
 | GET | `/api/posts/:id` | Get a post |
 | POST | `/api/posts` | Create a post (`title`, `content`); bearer token required; author is taken from the token |
-| PUT | `/api/posts/:id` | Update your own post (`title`, `content`); bearer token required |
+| PUT | `/api/posts/:id` | Update your own post, or any post as an admin (`title`, `content`); bearer token required |
 | DELETE | `/api/posts/:id` | Delete your own post; bearer token required |
 | GET | `/api/posts/:postId/comments` | List comments for a post |
 | POST | `/api/posts/:postId/comments` | Add a comment (`content`); bearer token required; author is taken from the token |
