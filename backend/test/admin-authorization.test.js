@@ -104,6 +104,15 @@ test("post editing allows owners and admins but not other members", async () => 
   assert.equal((await adminUpdateResponse.json()).title, "Admin edit");
   assert.equal((await Post.findOne({ id: created.id })).content, "Admin may edit any post");
 
+  // Seeded legacy posts have no authorId; admins can still moderate their content.
+  const legacyUpdateResponse = await fetch(`${baseUrl}/api/posts/1`, {
+    method: "PUT",
+    headers: headersFor(admin.token),
+    body: JSON.stringify({ title: "Admin updated legacy post", content: "Legacy content moderated" }),
+  });
+  assert.equal(legacyUpdateResponse.status, 200);
+  assert.equal((await legacyUpdateResponse.json()).title, "Admin updated legacy post");
+
   const adminDeleteResponse = await fetch(`${baseUrl}/api/posts/${created.id}`, {
     method: "DELETE",
     headers: { authorization: `Bearer ${admin.token}` },
