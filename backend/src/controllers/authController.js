@@ -29,6 +29,10 @@ const publicUser = (user) => ({
 
 const register = async (req, res, next) => {
   try {
+    if (!process.env.JWT_SECRET) {
+      return next(new Error("JWT_SECRET is not configured"));
+    }
+
     const body =
       req.body && typeof req.body === "object" && !Array.isArray(req.body)
         ? req.body
@@ -110,6 +114,10 @@ const register = async (req, res, next) => {
 
 const login = async (req, res, next) => {
   try {
+    if (!process.env.JWT_SECRET) {
+      return next(new Error("JWT_SECRET is not configured"));
+    }
+
     const body =
       req.body && typeof req.body === "object" && !Array.isArray(req.body)
         ? req.body
@@ -124,7 +132,11 @@ const login = async (req, res, next) => {
       });
     }
 
-    if (!emailPattern.test(email) || password.length < 6) {
+    if (
+      !emailPattern.test(email) ||
+      password.length < 6 ||
+      Buffer.byteLength(password, "utf8") > maxPasswordBytes
+    ) {
       return res.status(400).json({ error: "Invalid email or password format" });
     }
 
