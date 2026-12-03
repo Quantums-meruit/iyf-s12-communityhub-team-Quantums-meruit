@@ -149,10 +149,28 @@ and numeric application IDs. Copy `.env.example` to `.env`, set
 safe repeatable seed operations for the two demo posts and users; production
 startup does not seed or overwrite records.
 
+### MongoDB Atlas setup
+
+1. Create a cluster in MongoDB Atlas.
+2. Create a database user with access to the CommunityHub database.
+3. In **Network Access**, allow the IP address of the machine running the backend.
+4. Select **Connect → Drivers**, copy the connection string, and replace its
+   username, password, and database name as required.
+5. Put the connection string in `backend/.env` as `MONGODB_URI`. URL-encode
+   reserved characters in the database user's username or password.
+6. Start the backend with `cd backend && npm start`.
+
+Keep the real connection string private. Do not commit `backend/.env` or expose
+database credentials in screenshots or logs.
+
+In development, `POST /api/database-test` writes a temporary record, reads it
+back, and removes it. It is disabled when `NODE_ENV=production`. This is a
+connection smoke test, not a production API endpoint.
+
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | GET | `/` / `/about` | Welcome and API information pages |
-| GET | `/api/health` / `/api/time` | API health status and current time |
+| GET | `/api/health` / `/api/time` | API health status and current time |\n| POST | `/api/database-test` | Development-only MongoDB write/read smoke test |
 | GET | `/old-page` | Redirect example that points to `/new-page` |
 | GET | `/api/posts` | List posts; supports `author`, `search`, `page`, `limit`, `sort`, and `order` query parameters |
 | GET | `/api/posts/:id` | Get a post |
