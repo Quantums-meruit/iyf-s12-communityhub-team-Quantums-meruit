@@ -8,6 +8,7 @@ import HomePage from './pages/HomePage.jsx'
 import PostsPage from './pages/PostsPage.jsx'
 import PostDetailPage from './pages/PostDetailPage.jsx'
 import CreatePostPage from './pages/CreatePostPage.jsx'
+import ProfilePage from './pages/ProfilePage.jsx'
 import AboutPage from './pages/AboutPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
@@ -25,6 +26,7 @@ function App() {
               <Route path="/register" element={<AuthPage mode="register" />} />
               <Route element={<ProtectedRoute />}>
                 <Route path="/create" element={<CreatePostPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
               </Route>
               <Route path="/about" element={<AboutPage />} />
               <Route path="*" element={<NotFoundPage />} />
