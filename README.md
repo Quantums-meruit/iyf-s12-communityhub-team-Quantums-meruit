@@ -161,4 +161,7 @@ startup does not seed or overwrite records.
 | DELETE | `/api/posts/:id` | Delete a post |
 | GET / POST | `/api/posts/:postId/comments` | List or add comments for a post |
 | DELETE | `/api/posts/:postId/comments/:commentId` | Delete a comment |
-| GET / POST | `/api/users` | List users or create a validated user |\n| GET | `/api/users/:id/posts` | List posts by a member's username or name |\n| GET | `/api/users/me` | Get the authenticated member's profile |\n| PUT / PATCH | `/api/users/me` | Update the authenticated member's name and/or username |
+| GET / POST | `/api/users` | List users or create a validated user |
+| GET | `/api/users/:id/posts` | List posts by a member's username or name |
+| GET | `/api/users/me` | Get the authenticated member's profile |
+| PUT / PATCH | `/api/users/me` | Update the authenticated member's name and/or username |
