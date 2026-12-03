@@ -3,6 +3,7 @@
 const {
   getAllUsers,
   getUserById,
+  getUserPosts,
   createUser,
   getMyProfile,
   updateMyProfile,
@@ -15,7 +16,9 @@ const router = express.Router();
 
 router.get("/me", protect, getMyProfile);
 router.patch("/me", protect, updateMyProfile);
+router.put("/me", protect, updateMyProfile);
 router.get("/", getAllUsers);
+router.get("/:id/posts", getUserPosts);
 router.get("/:id", getUserById);
 router.post("/", validateRequired(["name", "email"]), createUser);
 
