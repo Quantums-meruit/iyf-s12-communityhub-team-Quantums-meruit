@@ -1,6 +1,9 @@
 const assert = require("node:assert/strict");
+
+process.env.JWT_SECRET ||= "test-only-communityhub-secret-for-tests";
 const { after, before, beforeEach, test } = require("node:test");
 const mongoose = require("mongoose");
+const jwt = require("jsonwebtoken");
 const { MongoMemoryServer } = require("mongodb-memory-server");
 const app = require("../src/app");
 const seedDatabase = require("../src/models/seed");
@@ -291,4 +294,81 @@ test("CommunityHub API supports posts, users, comments, and validation", async (
     assert.equal(response.status, 400);
     assert.equal(typeof (await response.json()).error, "string");
   });
+  await t.test("registers users, hashes passwords, and authenticates JWTs", async () => {
+    const username = "evans_auth_test";
+    const email = "evans.auth.test@example.com";
+    const password = "communityhub-pass-123";
+
+    const invalidRegistration = await fetch(baseUrl + "/api/auth/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username: "ev", email: "bad-email", password: "123" }),
+    });
+    assert.equal(invalidRegistration.status, 400);
+
+    const registerResponse = await fetch(baseUrl + "/api/auth/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username, email, password }),
+    });
+    const registration = await registerResponse.json();
+
+    assert.equal(registerResponse.status, 201);
+    assert.equal(registration.user.username, username);
+    assert.equal(registration.user.email, email);
+    assert.equal(registration.user.password, undefined);
+    assert.ok(registration.token);
+
+    const storedUser = await User.findOne({ email }).select("+password");
+    assert.ok(storedUser);
+    assert.notEqual(storedUser.password, password);
+    assert.equal(await storedUser.comparePassword(password), true);
+    assert.equal(
+      jwt.verify(registration.token, process.env.JWT_SECRET).id,
+      storedUser._id.toString()
+    );
+
+    const missingTokenResponse = await fetch(baseUrl + "/api/auth/me");
+    assert.equal(missingTokenResponse.status, 401);
+
+    const meResponse = await fetch(baseUrl + "/api/auth/me", {
+      headers: { authorization: "Bearer " + registration.token },
+    });
+    const currentUser = await meResponse.json();
+    assert.equal(meResponse.status, 200);
+    assert.equal(currentUser.username, username);
+    assert.equal(currentUser.password, undefined);
+
+    const loginResponse = await fetch(baseUrl + "/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const login = await loginResponse.json();
+    assert.equal(loginResponse.status, 200);
+    assert.ok(login.token);
+
+    const invalidLoginResponse = await fetch(baseUrl + "/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, password: "incorrect-pass" }),
+    });
+    assert.equal(invalidLoginResponse.status, 401);
+    assert.deepEqual(await invalidLoginResponse.json(), {
+      error: "Invalid credentials",
+    });
+
+    const duplicateResponse = await fetch(baseUrl + "/api/auth/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username, email, password }),
+    });
+    assert.equal(duplicateResponse.status, 400);
+
+    const invalidTokenResponse = await fetch(baseUrl + "/api/auth/me", {
+      headers: { authorization: "Bearer not-a-valid-token" },
+    });
+    assert.equal(invalidTokenResponse.status, 401);
+  });
+
 });
