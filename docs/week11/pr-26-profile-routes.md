@@ -8,9 +8,10 @@ This change completes the two missing API requirements from the Day 4 challenge 
 
 - Add authenticated `PUT /api/users/me` using the existing profile validation and update handler.
 - Keep `PATCH /api/users/me` available for the current frontend.
-- Add `GET /api/users/:id/posts`, resolving the numeric user ID and returning posts whose author matches that member's username or name.
+- Add `GET /api/users/:id/posts`, resolving the numeric user ID and returning posts linked to that member's stable database owner ID.
 - Return 404 when the requested user does not exist or the ID is malformed.
-- Add API coverage for authenticated PUT updates, missing authentication, member post filtering, and missing users.
+- Add API coverage for authenticated PUT updates, missing authentication, member post filtering after a username change, and missing users.
+- Update the post-list test to create posts through authenticated requests and verify stable ownership rather than trusting a request-body author.
 
 ## Validation
 
@@ -25,4 +26,4 @@ The runtime suite has not been executed in this environment. Do not treat the te
 
 ## Compatibility note
 
-The existing post model stores an author display string rather than a stable user reference on this branch. The endpoint therefore matches the member's current username and name. A stable owner reference can improve this once the ownership model is integrated.
+New posts are queried by the stable `authorId` reference, so a member's posts remain associated with their profile after a username or display-name change. For older records created before ownership tracking, the endpoint falls back to a case-insensitive author-name match only when `authorId` is absent. This fallback preserves legacy visibility but cannot disambiguate two legacy accounts that share the same display name.
