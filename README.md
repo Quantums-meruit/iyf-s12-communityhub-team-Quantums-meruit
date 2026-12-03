@@ -166,3 +166,6 @@ startup does not seed or overwrite records.
 | POST | `/api/posts/:postId/comments` | Add a comment (`content`); bearer token required; author is taken from the token |
 | DELETE | `/api/posts/:postId/comments/:commentId` | Delete your own comment; bearer token required |
 | GET / POST | `/api/users` | List users or create a validated user |
+| GET | `/api/users/:id/posts` | List posts linked to a member, with a legacy author-name fallback |
+| GET | `/api/users/me` | Get the authenticated member's profile |
+| PUT / PATCH | `/api/users/me` | Update the authenticated member's name and/or username |

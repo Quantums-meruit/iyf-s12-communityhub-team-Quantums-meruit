@@ -560,4 +560,94 @@ test("CommunityHub API supports posts, users, comments, and validation", async (
     assert.equal(secondProfile.email, "another.member@example.com");
   });
 
+  await t.test("supports the required PUT profile update method", async () => {
+    const registerResponse = await fetch(baseUrl + "/api/auth/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        username: "put_profile_user",
+        email: "put.profile@example.com",
+        password: "profile-test-password",
+      }),
+    });
+    const registration = await registerResponse.json();
+    assert.equal(registerResponse.status, 201);
+
+    const unauthorizedResponse = await fetch(baseUrl + "/api/users/me", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Should Not Update" }),
+    });
+    assert.equal(unauthorizedResponse.status, 401);
+
+    const updateResponse = await fetch(baseUrl + "/api/users/me", {
+      method: "PUT",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + registration.token,
+      },
+      body: JSON.stringify({ name: "Updated Through PUT" }),
+    });
+    const updated = await updateResponse.json();
+    assert.equal(updateResponse.status, 200);
+    assert.equal(updated.user.name, "Updated Through PUT");
+  });
+
+  await t.test("returns posts belonging to the requested user", async () => {
+    const register = async (username, email) => {
+      const response = await fetch(baseUrl + "/api/auth/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ username, email, password: "profile-test-password" }),
+      });
+      assert.equal(response.status, 201);
+      return response.json();
+    };
+
+    const owner = await register("posts_owner", "posts.owner@example.com");
+    const other = await register("posts_other", "posts.other@example.com");
+
+    const createPost = async (member, title) => {
+      const response = await fetch(baseUrl + "/api/posts", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: "Bearer " + member.token,
+        },
+        body: JSON.stringify({
+          title,
+          content: "Profile post content",
+          author: "spoofed-author",
+        }),
+      });
+      assert.equal(response.status, 201);
+    };
+
+    await createPost(owner, "Username-authored post");
+    await createPost(owner, "Second owner post");
+    await createPost(other, "Other member post");
+
+    const renameResponse = await fetch(baseUrl + "/api/users/me", {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + owner.token,
+      },
+      body: JSON.stringify({ username: "renamed_posts_owner" }),
+    });
+    assert.equal(renameResponse.status, 200);
+
+    const response = await fetch(baseUrl + "/api/users/" + owner.user.id + "/posts");
+    const posts = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(posts.length, 2);
+    assert.ok(posts.every((post) => post.author === owner.user.username));
+
+    const missingUserResponse = await fetch(baseUrl + "/api/users/999999/posts");
+    assert.equal(missingUserResponse.status, 404);
+
+    const malformedIdResponse = await fetch(baseUrl + "/api/users/not-a-number/posts");
+    assert.equal(malformedIdResponse.status, 404);
+  });
+
 });

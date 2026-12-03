@@ -1,4 +1,5 @@
 ﻿const User = require("../models/User");
+const Post = require("../models/Post");
 const { nextId } = require("../models/Counter");
 const parseNumericId = require("../utils/numericId");
 
@@ -23,6 +24,33 @@ const getUserById = async (req, res, next) => {
     res.status(200).json(serializeUser(user));
   } catch (error) {
     next(error);
+  }
+};
+
+const getUserPosts = async (req, res, next) => {
+  try {
+    const userId = parseNumericId(req.params.id);
+    if (userId === null) return res.status(404).json({ error: "User not found" });
+
+    const user = await User.findOne({ id: userId });
+    if (!user) return res.status(404).json({ error: "User not found" });
+
+    const authors = [...new Set([user.username, user.name].filter(Boolean))];
+    const ownershipFilters = [{ authorId: user._id }];
+
+    if (authors.length > 0) {
+      ownershipFilters.push({
+        authorId: { $exists: false },
+        author: { $in: authors },
+      });
+    }
+
+    const posts = await Post.find({ $or: ownershipFilters })
+      .collation({ locale: "en", strength: 2 })
+      .sort({ id: 1 });
+    return res.status(200).json(posts.map((post) => post.toJSON()));
+  } catch (error) {
+    return next(error);
   }
 };
 
@@ -134,6 +162,7 @@ const createUser = async (req, res, next) => {
 module.exports = {
   getAllUsers,
   getUserById,
+  getUserPosts,
   createUser,
   getMyProfile,
   updateMyProfile,
