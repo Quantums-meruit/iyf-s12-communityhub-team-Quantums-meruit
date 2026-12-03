@@ -122,8 +122,6 @@ test("CommunityHub API supports posts, users, comments, and validation", async (
     assert.equal(popularAsc.posts[0].author, "amina");
   });
 
-  let postId;
-
   await t.test("creates, reads, updates, and deletes an owned post", async () => {
     const member = await registerUser("post_owner", "post.owner@example.com");
     const headers = {
