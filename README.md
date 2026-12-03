@@ -154,11 +154,15 @@ startup does not seed or overwrite records.
 | GET | `/` / `/about` | Welcome and API information pages |
 | GET | `/api/health` / `/api/time` | API health status and current time |
 | GET | `/old-page` | Redirect example that points to `/new-page` |
+| POST | `/api/auth/register` / `/api/auth/login` | Register or log in; returns a bearer token |
+| GET | `/api/auth/me` | Get the authenticated member (bearer token required) |
+| GET | `/api/users/me` / PATCH | Read or update the authenticated member's own profile (bearer token required) |
 | GET | `/api/posts` | List posts; supports `author`, `search`, `page`, `limit`, `sort`, and `order` query parameters |
 | GET | `/api/posts/:id` | Get a post |
-| POST | `/api/posts` | Create a post (`title`, `content`, `author`) |
-| PUT | `/api/posts/:id` | Replace a post (`title`, `content`, `author`) |
-| DELETE | `/api/posts/:id` | Delete a post |
-| GET / POST | `/api/posts/:postId/comments` | List or add comments for a post |
-| DELETE | `/api/posts/:postId/comments/:commentId` | Delete a comment |
+| POST | `/api/posts` | Create a post (`title`, `content`); bearer token required; author is taken from the token |
+| PUT | `/api/posts/:id` | Update your own post (`title`, `content`); bearer token required |
+| DELETE | `/api/posts/:id` | Delete your own post; bearer token required |
+| GET | `/api/posts/:postId/comments` | List comments for a post |
+| POST | `/api/posts/:postId/comments` | Add a comment (`content`); bearer token required; author is taken from the token |
+| DELETE | `/api/posts/:postId/comments/:commentId` | Delete your own comment; bearer token required |
 | GET / POST | `/api/users` | List users or create a validated user |
