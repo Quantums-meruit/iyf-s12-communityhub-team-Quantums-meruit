@@ -500,18 +500,35 @@ test("CommunityHub API supports posts, users, comments, and validation", async (
     const owner = await register("posts_owner", "posts.owner@example.com");
     const other = await register("posts_other", "posts.other@example.com");
 
-    const createPost = async (author, title) => {
+    const createPost = async (member, title) => {
       const response = await fetch(baseUrl + "/api/posts", {
         method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ title, content: "Profile post content", author }),
+        headers: {
+          "content-type": "application/json",
+          authorization: "Bearer " + member.token,
+        },
+        body: JSON.stringify({
+          title,
+          content: "Profile post content",
+          author: "spoofed-author",
+        }),
       });
       assert.equal(response.status, 201);
     };
 
-    await createPost(owner.user.username, "Username-authored post");
-    await createPost(owner.user.username, "Second owner post");
-    await createPost(other.user.username, "Other member post");
+    await createPost(owner, "Username-authored post");
+    await createPost(owner, "Second owner post");
+    await createPost(other, "Other member post");
+
+    const renameResponse = await fetch(baseUrl + "/api/users/me", {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + owner.token,
+      },
+      body: JSON.stringify({ username: "renamed_posts_owner" }),
+    });
+    assert.equal(renameResponse.status, 200);
 
     const response = await fetch(baseUrl + "/api/users/" + owner.user.id + "/posts");
     const posts = await response.json();
