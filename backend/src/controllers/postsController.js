@@ -25,7 +25,7 @@ const getAllPosts = async (req, res, next) => {
     const allowedSortFields = ["id", "title", "author", "likes", "newest", "popular"];
     if (!allowedSortFields.includes(sort)) {
       return res.status(400).json({
-        error: "Invalid sort field. Use id, title, author, likes, newest or popular.",
+        error: "Invalid sort field. Use id, title, author, likes, newest, popular.",
       });
     }
 
@@ -42,10 +42,11 @@ const getAllPosts = async (req, res, next) => {
       });
     }
 
+    const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const filter = {};
-    if (author) filter.author = new RegExp(`^${author.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+    if (author) filter.author = new RegExp(`^${escapeRegex(author)}$`, "i");
     if (search) {
-      const term = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      const term = new RegExp(escapeRegex(search), "i");
       filter.$or = [{ title: term }, { content: term }];
     }
 
@@ -88,16 +89,17 @@ const getPostById = async (req, res, next) => {
 
 const createPost = async (req, res, next) => {
   try {
-    const { title, content, author } = req.body;
-    if (!title || !content || !author) {
-      return res.status(400).json({ error: "Title, content and author are required" });
+    const { title, content } = req.body;
+    if (!title || !content) {
+      return res.status(400).json({ error: "Title and content are required" });
     }
 
     const post = await Post.create({
       id: await nextId("post"),
       title,
       content,
-      author,
+      author: req.user.username || req.user.name,
+      authorId: req.user._id,
       likes: 0,
     });
     res.status(201).json(serializePost(post));
@@ -111,17 +113,16 @@ const updatePost = async (req, res, next) => {
     const postId = parseNumericId(req.params.id);
     if (postId === null) return res.status(404).json({ error: "Post not found" });
 
-    const post = await Post.findOne({ id: postId });
+    const post = await Post.findOne({ id: postId, authorId: req.user._id });
     if (!post) return res.status(404).json({ error: "Post not found" });
 
-    const { title, content, author } = req.body;
-    if (!title || !content || !author) {
-      return res.status(400).json({ error: "Title, content and author are required" });
+    const { title, content } = req.body;
+    if (!title || !content) {
+      return res.status(400).json({ error: "Title and content are required" });
     }
 
     post.title = title;
     post.content = content;
-    post.author = author;
     await post.save();
     res.status(200).json(serializePost(post));
   } catch (error) {
@@ -134,7 +135,7 @@ const deletePost = async (req, res, next) => {
     const postId = parseNumericId(req.params.id);
     if (postId === null) return res.status(404).json({ error: "Post not found" });
 
-    const post = await Post.findOneAndDelete({ id: postId });
+    const post = await Post.findOneAndDelete({ id: postId, authorId: req.user._id });
     if (!post) return res.status(404).json({ error: "Post not found" });
 
     await Comment.deleteMany({ postId });
