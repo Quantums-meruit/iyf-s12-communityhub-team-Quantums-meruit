@@ -30,7 +30,7 @@ function HomePage() {
 
       {user && (
         <>
-          <UserProfile user={{ ...user, name: user.username }} />
+          <UserProfile user={{ ...user, name: user.name || user.username }} />
           <CreatePost onCreatePost={addPost} />
         </>
       )}
