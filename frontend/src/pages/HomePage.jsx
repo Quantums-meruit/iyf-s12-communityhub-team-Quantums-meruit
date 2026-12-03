@@ -1,9 +1,12 @@
+import { Link } from 'react-router-dom'
 import UserProfile from '../components/UserProfile.jsx'
 import CreatePost from '../components/CreatePost.jsx'
 import PostList from '../components/PostList.jsx'
 import { usePosts } from '../context/usePosts.js'
+import { useAuth } from '../context/AuthContext.jsx'
 
 function HomePage() {
+  const { user } = useAuth()
   const {
     posts,
     loading,
@@ -12,7 +15,6 @@ function HomePage() {
     addPost,
     likePost,
     removePost,
-    currentUser,
   } = usePosts()
 
   return (
@@ -26,15 +28,22 @@ function HomePage() {
         </p>
       </section>
 
-      <UserProfile
-        user={{
-          name: 'Joseph Kinyanjui',
-          username: 'Quantums-meruit',
-          bio: 'CommunityHub team lead.',
-        }}
-      />
+      {user && (
+        <>
+          <UserProfile user={{ ...user, name: user.name || user.username }} />
+          <CreatePost onCreatePost={addPost} />
+        </>
+      )}
 
-      <CreatePost onCreatePost={addPost} />
+      {!user && (
+        <section className="feed-placeholder" aria-label="Join the conversation">
+          <div>
+            <h2>Join the conversation</h2>
+            <p>Sign in to create posts and take part in the community.</p>
+          </div>
+          <Link className="text-link" to="/login">Sign in</Link>
+        </section>
+      )}
 
       {loading && <p role="status">Loading community posts...</p>}
 
@@ -48,7 +57,7 @@ function HomePage() {
       {!loading && !error && (
         <PostList
           posts={posts}
-          currentUserId={currentUser.id}
+          currentUserId={user ? String(user.id) : undefined}
           onToggleLike={likePost}
           onDeletePost={removePost}
         />

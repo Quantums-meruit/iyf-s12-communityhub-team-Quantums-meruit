@@ -1,22 +1,20 @@
 import { Outlet } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
 import Header from './Header.jsx'
 import Sidebar from './Sidebar.jsx'
 import Footer from './Footer.jsx'
 import '../App.css'
 
-const communityMember = {
-  name: 'Joseph Kinyanjui',
-  username: 'Quantums-meruit',
-  bio: 'CommunityHub team lead.',
-}
-
 function AppLayout() {
+  const { user } = useAuth()
+  const profile = user ? { ...user, name: user.name || user.username } : null
+
   return (
     <section className="app" aria-label="CommunityHub application">
       <Header />
 
       <section className="app-layout" aria-label="Community layout">
-        <Sidebar user={communityMember} />
+        <Sidebar user={profile} isAuthenticated={Boolean(user)} />
         <section className="main-content-wrapper">
           <Outlet />
         </section>

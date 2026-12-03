@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import UserCard from './UserCard.jsx'
 
-function Sidebar({ user }) {
+function Sidebar({ user, isAuthenticated }) {
   return (
     <aside className="sidebar" aria-label="Community navigation">
       <section className="sidebar-section">
@@ -29,15 +29,17 @@ function Sidebar({ user }) {
             <span>All posts</span>
           </NavLink>
 
-          <NavLink
-            className={({ isActive }) =>
-              `sidebar-link${isActive ? ' is-active' : ''}`
-            }
-            to="/create"
-          >
-            <span aria-hidden="true">✎</span>
-            <span>Create post</span>
-          </NavLink>
+          {isAuthenticated && (
+            <NavLink
+              className={({ isActive }) =>
+                `sidebar-link${isActive ? ' is-active' : ''}`
+              }
+              to="/create"
+            >
+              <span aria-hidden="true">✎</span>
+              <span>Create post</span>
+            </NavLink>
+          )}
 
           <NavLink
             className={({ isActive }) =>

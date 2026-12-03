@@ -5,6 +5,7 @@ import {
 import useFetch from '../hooks/useFetch.js'
 import useLocalStorage from '../hooks/useLocalStorage.js'
 import { PostsContext } from './PostsContextValue.js'
+import { useAuth } from './AuthContext.jsx'
 import {
   createPost,
   deletePost,
@@ -12,12 +13,11 @@ import {
 } from '../utils/posts.js'
 import { filterPosts } from '../utils/postSearch.js'
 
-const currentUser = {
-  id: 'Quantums-meruit',
-  name: 'Joseph Kinyanjui',
-}
-
 function PostsProvider({ children }) {
+  const { user } = useAuth()
+  const currentUser = user
+    ? { id: String(user.id), name: user.username }
+    : null
   const {
     data,
     loading,
@@ -61,6 +61,8 @@ function PostsProvider({ children }) {
   )
 
   function addPost(content) {
+    if (!currentUser) return null
+
     const newPost = createPost({
       content,
       author: currentUser,
@@ -77,6 +79,8 @@ function PostsProvider({ children }) {
   }
 
   function likePost(postId) {
+    if (!currentUser) return
+
     const isLocalPost = localPosts.some(
       (post) => String(post.id) === String(postId),
     )
@@ -102,6 +106,8 @@ function PostsProvider({ children }) {
   }
 
   function removePost(postId) {
+    if (!currentUser) return
+
     setLocalPosts((currentPosts) => {
       const selectedPost = currentPosts.find(
         (post) => String(post.id) === String(postId),
