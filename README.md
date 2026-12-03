@@ -170,7 +170,8 @@ connection smoke test, not a production API endpoint.
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | GET | `/` / `/about` | Welcome and API information pages |
-| GET | `/api/health` / `/api/time` | API health status and current time |\n| POST | `/api/database-test` | Development-only MongoDB write/read smoke test |
+| GET | `/api/health` / `/api/time` | API health status and current time |
+| POST | `/api/database-test` | Development-only MongoDB write/read smoke test |
 | GET | `/old-page` | Redirect example that points to `/new-page` |
 | GET | `/api/posts` | List posts; supports `author`, `search`, `page`, `limit`, `sort`, and `order` query parameters |
 | GET | `/api/posts/:id` | Get a post |
