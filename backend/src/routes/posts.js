@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 
 const {
   getAllPosts,
@@ -15,27 +15,19 @@ const {
 } = require("../controllers/commentsController");
 
 const validateRequired = require("../middleware/validate");
+const { protect } = require("../middleware/auth");
 
 const router = express.Router();
 
-// Comments belonging to a post.
+// Public reads; authenticated members own their writes.
 router.get("/:postId/comments", getPostComments);
-router.post(
-  "/:postId/comments",
-  validateRequired(["author", "content"]),
-  createComment
-);
-router.delete("/:postId/comments/:commentId", deleteComment);
+router.post("/:postId/comments", protect, validateRequired(["content"]), createComment);
+router.delete("/:postId/comments/:commentId", protect, deleteComment);
 
-// Posts CRUD.
 router.get("/", getAllPosts);
-router.post("/", validateRequired(["title", "content", "author"]), createPost);
+router.post("/", protect, validateRequired(["title", "content"]), createPost);
 router.get("/:id", getPostById);
-router.put(
-  "/:id",
-  validateRequired(["title", "content", "author"]),
-  updatePost
-);
-router.delete("/:id", deletePost);
+router.put("/:id", protect, validateRequired(["title", "content"]), updatePost);
+router.delete("/:id", protect, deletePost);
 
 module.exports = router;
