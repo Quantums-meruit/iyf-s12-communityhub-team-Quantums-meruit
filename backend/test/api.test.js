@@ -72,6 +72,23 @@ test("CommunityHub API supports posts, users, comments, and validation", async (
     assert.deepEqual(await missingResponse.json(), { error: "Route not found" });
   });
 
+  await t.test("writes and reads a temporary MongoDB record", async () => {
+    const response = await fetch(`${baseUrl}/api/database-test`, {
+      method: "POST",
+    });
+    const result = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.equal(result.status, "OK");
+    assert.equal(result.message, "MongoDB write and read succeeded");
+    assert.ok(result.record.id);
+    assert.ok(Number.isFinite(Date.parse(result.record.createdAt)));
+    assert.equal(
+      await mongoose.connection.collection("databasechecks").countDocuments(),
+      0
+    );
+  });
+
   await t.test("lists and filters posts", async () => {
     const response = await fetch(`${baseUrl}/api/posts?author=amina&search=welcome`);
     const data = await response.json();
