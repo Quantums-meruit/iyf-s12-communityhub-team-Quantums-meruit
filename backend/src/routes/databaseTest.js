@@ -14,6 +14,7 @@ router.post("/", async (_req, res, next) => {
     const record = await collection.findOne({ _id });
 
     if (!record) {
+      await collection.deleteOne({ _id });
       return res.status(500).json({ error: "Database read-back failed" });
     }
 
