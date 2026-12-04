@@ -10,15 +10,19 @@ const userSchema = new mongoose.Schema(
     email: {
       type: String,
       required: true,
+      unique: true,
       trim: true,
       lowercase: true,
       match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
     },
+    passwordHash: {
+      type: String,
+      required: true,
+      select: false,
+    },
   },
   { timestamps: true, versionKey: false }
 );
-
-userSchema.index({ email: 1 }, { unique: true });
 
 userSchema.set("toJSON", {
   transform: (_document, result) => {

@@ -1,119 +1,70 @@
-import {
-  useMemo,
-  useState,
-} from 'react'
-import useFetch from '../hooks/useFetch.js'
-import useLocalStorage from '../hooks/useLocalStorage.js'
+import { useEffect, useMemo, useState } from 'react'
+import { apiRequest } from '../api.js'
 import { PostsContext } from './PostsContextValue.js'
-import {
-  createPost,
-  deletePost,
-  toggleLike,
-} from '../utils/posts.js'
 import { filterPosts } from '../utils/postSearch.js'
-
-const currentUser = {
-  id: 'Quantums-meruit',
-  name: 'Joseph Kinyanjui',
-}
+import { useAuth } from './useAuth.js'
 
 function PostsProvider({ children }) {
-  const {
-    data,
-    loading,
-    error,
-    refetch,
-  } = useFetch('https://jsonplaceholder.typicode.com/posts')
-
-  // Keep user-created content and API likes when the browser is refreshed.
-  const [localPosts, setLocalPosts] = useLocalStorage(
-    'communityhub:local-posts',
-    [],
-  )
-  const [apiLikes, setApiLikes] = useLocalStorage(
-    'communityhub:api-likes',
-    {},
-  )
+  const { user } = useAuth()
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
 
-  const apiPosts = useMemo(() => {
-    return (data ?? []).map((post) => ({
-      id: post.id,
-      title: post.title,
-      content: post.body,
-      author: {
-        id: `member-${post.userId}`,
-        name: `Community member ${post.userId}`,
-      },
-      createdAt: null,
-      likes: apiLikes[post.id] ?? [],
-    }))
-  }, [data, apiLikes])
+  async function refetch() {
+    setLoading(true)
+    setError(null)
+    try {
+      const result = await apiRequest('/api/posts?limit=100&sort=newest')
+      setData(result.posts)
+    } catch (fetchError) {
+      setError(fetchError.message)
+    } finally {
+      setLoading(false)
+    }
+  }
 
-  const posts = useMemo(
-    () => [...localPosts, ...apiPosts],
-    [localPosts, apiPosts],
-  )
+  useEffect(() => { refetch() }, [])
+
+  const posts = useMemo(() => (data ?? []).map((post) => ({
+    id: post.id,
+    title: post.title,
+    content: post.content,
+    author: { id: post.author, name: post.author },
+    createdAt: post.createdAt,
+    likes: [],
+    likesCount: post.likes ?? 0,
+  })), [data])
 
   const filteredPosts = useMemo(
     () => filterPosts(posts, searchQuery),
     [posts, searchQuery],
   )
 
-  function addPost(content) {
-    const newPost = createPost({
-      content,
-      author: currentUser,
+  async function addPost(content, title) {
+    if (!user) throw new Error('Please log in to create a post')
+    const created = await apiRequest('/api/posts', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: title?.trim() || content.trim().slice(0, 80),
+        content: content.trim(),
+        author: user.name,
+      }),
     })
-
-    if (!newPost) return null
-
-    setLocalPosts((currentPosts) => [
-      newPost,
-      ...currentPosts,
-    ])
-
-    return newPost
+    await refetch()
+    return created
   }
 
-  function likePost(postId) {
-    const isLocalPost = localPosts.some(
-      (post) => String(post.id) === String(postId),
-    )
-
-    if (isLocalPost) {
-      setLocalPosts((currentPosts) =>
-        toggleLike(currentPosts, postId, currentUser.id),
-      )
-      return
-    }
-
-    setApiLikes((currentLikes) => {
-      const existingLikes = currentLikes[postId] ?? []
-      const alreadyLiked = existingLikes.includes(currentUser.id)
-
-      return {
-        ...currentLikes,
-        [postId]: alreadyLiked
-          ? existingLikes.filter((id) => id !== currentUser.id)
-          : [...existingLikes, currentUser.id],
-      }
-    })
+  function likePost(_postId) {
+    // Likes remain displayed from the backend; a dedicated like endpoint is not yet implemented.
   }
 
-  function removePost(postId) {
-    setLocalPosts((currentPosts) => {
-      const selectedPost = currentPosts.find(
-        (post) => String(post.id) === String(postId),
-      )
-
-      if (selectedPost?.author.id !== currentUser.id) {
-        return currentPosts
-      }
-
-      return deletePost(currentPosts, postId)
-    })
+  async function removePost(postId) {
+    await apiRequest(`/api/posts/${postId}`, { method: 'DELETE' })
+    await refetch()
   }
+
+  const currentUser = user ? { id: user.name, name: user.name } : { id: 'guest', name: 'Guest' }
 
   const value = {
     posts,

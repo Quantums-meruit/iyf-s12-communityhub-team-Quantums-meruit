@@ -1,4 +1,5 @@
-﻿const User = require("../models/User");
+﻿const bcrypt = require("bcryptjs");
+const User = require("../models/User");
 const { nextId } = require("../models/Counter");
 const parseNumericId = require("../utils/numericId");
 
@@ -46,10 +47,17 @@ const createUser = async (req, res, next) => {
       return res.status(400).json({ error: "Email address is already registered" });
     }
 
+    const requestedPassword = typeof req.body.password === "string" ? req.body.password : "";
+    const passwordHash = await bcrypt.hash(
+      requestedPassword.length >= 8 ? requestedPassword : `unused-${Math.random()}`,
+      12
+    );
+
     const user = await User.create({
       id: await nextId("user"),
       name: cleanName,
       email: cleanEmail,
+      passwordHash,
     });
     res.status(201).json(serializeUser(user));
   } catch (error) {

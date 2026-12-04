@@ -14,6 +14,7 @@ let server;
 let baseUrl;
 
 before(async () => {
+  process.env.JWT_SECRET = "communityhub-api-test-secret";
   mongoServer = await MongoMemoryServer.create();
   await mongoose.connect(mongoServer.getUri());
   await seedDatabase();
@@ -70,6 +71,40 @@ test("CommunityHub API supports posts, users, comments, and validation", async (
     const missingResponse = await fetch(`${baseUrl}/unknown-route`);
     assert.equal(missingResponse.status, 404);
     assert.deepEqual(await missingResponse.json(), { error: "Route not found" });
+  });
+
+  await t.test("registers, logs in, and authenticates a user", async () => {
+    const registerResponse = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "API Auth User",
+        email: "auth@example.com",
+        password: "secure-password",
+      }),
+    });
+    const registered = await registerResponse.json();
+    assert.equal(registerResponse.status, 201);
+    assert.equal(registered.user.email, "auth@example.com");
+    assert.ok(registered.token);
+
+    const loginResponse = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "auth@example.com", password: "secure-password" }),
+    });
+    const loggedIn = await loginResponse.json();
+    assert.equal(loginResponse.status, 200);
+    assert.ok(loggedIn.token);
+
+    const meResponse = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { authorization: `Bearer ${loggedIn.token}` },
+    });
+    assert.equal(meResponse.status, 200);
+    assert.equal((await meResponse.json()).user.email, "auth@example.com");
+
+    const missingTokenResponse = await fetch(`${baseUrl}/api/auth/me`);
+    assert.equal(missingTokenResponse.status, 401);
   });
 
   await t.test("writes and reads a temporary MongoDB record", async () => {
