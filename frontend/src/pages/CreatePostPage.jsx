@@ -15,11 +15,11 @@ function CreatePostPage() {
   if (authLoading) return <main className={styles.page}><p role="status">Checking authentication...</p></main>
   if (!user) return <Navigate to="/login" replace />
 
-  async function handleCreatePost(content) {
+  async function handleCreatePost(post) {
     setError(null)
     setSubmitting(true)
     try {
-      const newPost = await addPost(content)
+      const newPost = await addPost(post)
       navigate(`/posts/${newPost.id}`)
     } catch (createError) {
       setError(createError.message)
