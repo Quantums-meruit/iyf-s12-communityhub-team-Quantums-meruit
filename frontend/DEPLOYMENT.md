@@ -52,9 +52,11 @@ After both services are deployed:
 2. Open the Vercel production URL and refresh the home page and a nested route
    such as `/posts`.
 3. Register a test account, log in, refresh the page, and open the profile page.
-4. Check browser developer tools for failed API requests or CORS errors.
-5. Confirm authentication and profile requests go to
-   `<VITE_API_URL>/api/auth` and `<VITE_API_URL>/api/users`.
+4. Load the community feed, publish a post with a title and content, open it,
+   and confirm it appears after refreshing the feed.
+5. Check browser developer tools for failed API requests or CORS errors.
+6. Confirm posts, authentication, comments, and profile requests go to the
+   Render origin under `/api`.
 
 The frontend deployment is not considered integrated until the production
 Vercel origin is allowed by the Render API and the browser checks pass.
