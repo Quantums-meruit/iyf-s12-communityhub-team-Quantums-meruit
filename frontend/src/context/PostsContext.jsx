@@ -37,7 +37,7 @@ function PostsProvider({ children }) {
   } = useFetch(`${API_URL}/api/posts`)
 
   const [apiLikes, setApiLikes] = useLocalStorage(
-    'communityhub:api-likes',
+    'communityhub:backend-post-likes',
     {},
   )
   const [searchQuery, setSearchQuery] = useState('')
