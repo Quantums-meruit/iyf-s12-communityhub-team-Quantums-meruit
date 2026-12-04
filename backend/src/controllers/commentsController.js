@@ -1,4 +1,4 @@
-﻿const Post = require("../models/Post");
+const Post = require("../models/Post");
 const Comment = require("../models/Comment");
 const { nextId } = require("../models/Counter");
 const parseNumericId = require("../utils/numericId");
@@ -28,16 +28,16 @@ const createComment = async (req, res, next) => {
     const post = await Post.findOne({ id: postId });
     if (!post) return res.status(404).json({ error: "Post not found" });
 
-    const { author, content } = req.body;
-    if (typeof author !== "string" || !author.trim() ||
-        typeof content !== "string" || !content.trim()) {
-      return res.status(400).json({ error: "Author and comment content are required" });
+    const { content } = req.body;
+    if (typeof content !== "string" || !content.trim()) {
+      return res.status(400).json({ error: "Comment content is required" });
     }
 
     const comment = await Comment.create({
       id: await nextId("comment"),
       postId,
-      author: author.trim(),
+      author: req.user.username || req.user.name,
+      authorId: req.user._id,
       content: content.trim(),
     });
     res.status(201).json(serializeComment(comment));
@@ -58,7 +58,11 @@ const deleteComment = async (req, res, next) => {
       return res.status(404).json({ error: "Comment not found" });
     }
 
-    const comment = await Comment.findOneAndDelete({ id: commentId, postId });
+    const comment = await Comment.findOneAndDelete({
+      id: commentId,
+      postId,
+      authorId: req.user._id,
+    });
     if (!comment) return res.status(404).json({ error: "Comment not found" });
 
     res.status(200).json({

@@ -1,85 +1,165 @@
-const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { nextId } = require("../models/Counter");
+const jwt = require("jsonwebtoken");
 
-const publicUser = (user) => ({
-  id: user.id,
-  name: user.name,
-  email: user.email,
-});
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const maxPasswordBytes = 72;
 
-const signToken = (user) => {
+const generateToken = (userId) => {
   if (!process.env.JWT_SECRET) {
-    const error = new Error("JWT_SECRET is not configured");
-    error.statusCode = 500;
-    throw error;
+    throw new Error("JWT_SECRET is not configured");
   }
+
   return jwt.sign(
-    { sub: String(user.id), email: user.email, name: user.name },
+    { id: userId.toString() },
     process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
+    {
+      expiresIn: process.env.JWT_EXPIRES_IN || "7d",
+      algorithm: "HS256",
+    }
   );
 };
 
+const publicUser = (user) => ({
+  id: user.id,
+  username: user.username || user.name,
+  email: user.email,
+  role: user.role,
+});
+
 const register = async (req, res, next) => {
   try {
-    const { name, email, password } = req.body;
-    if (typeof name !== "string" || !name.trim() ||
-        typeof email !== "string" || !email.trim() ||
-        typeof password !== "string" || password.length < 8) {
-      return res.status(400).json({ error: "Name, email, and a password of at least 8 characters are required" });
+    if (!process.env.JWT_SECRET) {
+      return next(new Error("JWT_SECRET is not configured"));
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-    const existingUser = await User.findOne({ email: cleanEmail });
-    if (existingUser) {
-      return res.status(409).json({ error: "Email address is already registered" });
+    const body =
+      req.body && typeof req.body === "object" && !Array.isArray(req.body)
+        ? req.body
+        : {};
+    const username =
+      typeof body.username === "string" ? body.username.trim() : "";
+    const email =
+      typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+
+    if (!username || !email || !password) {
+      return res.status(400).json({
+        error: "Username, email and password are required",
+      });
     }
 
-    const passwordHash = await bcrypt.hash(password, 12);
-    const user = await User.create({
-      id: await nextId("user"),
-      name: name.trim(),
-      email: cleanEmail,
-      passwordHash,
+    if (username.length < 3 || username.length > 30) {
+      return res.status(400).json({
+        error: "Username must be between 3 and 30 characters",
+      });
+    }
+
+    if (!emailPattern.test(email)) {
+      return res.status(400).json({ error: "Please provide a valid email address" });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({
+        error: "Password must be at least 6 characters",
+      });
+    }
+
+    if (Buffer.byteLength(password, "utf8") > maxPasswordBytes) {
+      return res.status(400).json({
+        error: "Password must not exceed 72 UTF-8 bytes",
+      });
+    }
+
+    const existingUser = await User.findOne({
+      $or: [{ email }, { username }],
     });
 
-    return res.status(201).json({ user: publicUser(user), token: signToken(user) });
-  } catch (error) {
-    if (error && error.code === 11000) {
-      return res.status(409).json({ error: "Email address is already registered" });
+    if (existingUser) {
+      return res.status(400).json({
+        error: "User with this email or username already exists",
+      });
     }
+
+    const user = await User.create({
+      id: await nextId("user"),
+      name: username,
+      username,
+      email,
+      password,
+    });
+
+    const token = generateToken(user._id);
+
+    return res.status(201).json({
+      message: "User registered successfully",
+      token,
+      user: publicUser(user),
+    });
+  } catch (error) {
+    if (error.name === "ValidationError") {
+      const errors = Object.values(error.errors).map((item) => item.message);
+      return res.status(400).json({ errors });
+    }
+
+    if (error.code === 11000) {
+      return res.status(400).json({
+        error: "User with this email or username already exists",
+      });
+    }
+
     return next(error);
   }
 };
 
 const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
-    if (typeof email !== "string" || !email.trim() || typeof password !== "string") {
-      return res.status(400).json({ error: "Email and password are required" });
+    if (!process.env.JWT_SECRET) {
+      return next(new Error("JWT_SECRET is not configured"));
     }
 
-    const user = await User.findOne({ email: email.trim().toLowerCase() }).select("+passwordHash");
-    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
-      return res.status(401).json({ error: "Invalid email or password" });
+    const body =
+      req.body && typeof req.body === "object" && !Array.isArray(req.body)
+        ? req.body
+        : {};
+    const email =
+      typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+
+    if (!email || !password) {
+      return res.status(400).json({
+        error: "Please provide email and password",
+      });
     }
 
-    return res.status(200).json({ user: publicUser(user), token: signToken(user) });
+    if (
+      !emailPattern.test(email) ||
+      password.length < 6 ||
+      Buffer.byteLength(password, "utf8") > maxPasswordBytes
+    ) {
+      return res.status(400).json({ error: "Invalid email or password format" });
+    }
+
+    const user = await User.findOne({ email }).select("+password");
+
+    if (!user || !(await user.comparePassword(password))) {
+      return res.status(401).json({ error: "Invalid credentials" });
+    }
+
+    const token = generateToken(user._id);
+
+    return res.json({
+      message: "Login successful",
+      token,
+      user: publicUser(user),
+    });
   } catch (error) {
     return next(error);
   }
 };
 
-const me = async (req, res, next) => {
-  try {
-    const user = await User.findOne({ id: Number(req.user.sub) });
-    if (!user) return res.status(404).json({ error: "User not found" });
-    return res.status(200).json({ user: publicUser(user) });
-  } catch (error) {
-    return next(error);
-  }
+const getMe = async (req, res) => {
+  return res.json(publicUser(req.user));
 };
 
-module.exports = { register, login, me };
+module.exports = { register, login, getMe };

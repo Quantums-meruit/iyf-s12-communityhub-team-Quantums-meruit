@@ -1,42 +1,114 @@
-import { createContext, useEffect, useMemo, useState } from 'react'
-import { apiRequest } from '../api.js'
+import { createContext, useContext, useEffect, useState } from 'react'
+import {
+  getCurrentUser,
+  login as loginRequest,
+  register as registerRequest,
+  updateMyProfile as updateProfileRequest,
+} from '../utils/auth.js'
 
-export const AuthContext = createContext(null)
+const AuthContext = createContext(null)
+const TOKEN_KEY = 'communityhub:token'
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('communityhub:user')) } catch { return null }
-  })
-  const [loading, setLoading] = useState(Boolean(localStorage.getItem('communityhub:token')))
+function readToken() {
+  try {
+    return window.localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+function saveToken(token) {
+  try {
+    if (token) {
+      window.localStorage.setItem(TOKEN_KEY, token)
+    } else {
+      window.localStorage.removeItem(TOKEN_KEY)
+    }
+  } catch {
+    throw new Error('Your browser could not save the login session')
+  }
+}
+
+function AuthProvider({ children }) {
+  const [token, setToken] = useState(readToken)
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(Boolean(readToken()))
 
   useEffect(() => {
-    const token = localStorage.getItem('communityhub:token')
-    if (!token) return
-    apiRequest('/api/auth/me')
-      .then((data) => setUser(data.user))
-      .catch(() => {
-        localStorage.removeItem('communityhub:token')
-        localStorage.removeItem('communityhub:user')
+    if (!token) {
+      setUser(null)
+      setLoading(false)
+      return
+    }
+
+    let active = true
+
+    getCurrentUser(token)
+      .then((currentUser) => {
+        if (active) setUser(currentUser)
+      })
+      .catch((error) => {
+        if (!active) return
+
+        if (error.status === 401 || error.status === 403) {
+          saveToken(null)
+          setToken(null)
+        }
+
         setUser(null)
       })
-      .finally(() => setLoading(false))
-  }, [])
+      .finally(() => {
+        if (active) setLoading(false)
+      })
 
-  async function authenticate(path, payload) {
-    const data = await apiRequest(path, { method: 'POST', body: JSON.stringify(payload) })
-    localStorage.setItem('communityhub:token', data.token)
-    localStorage.setItem('communityhub:user', JSON.stringify(data.user))
-    setUser(data.user)
-    return data.user
+    return () => {
+      active = false
+    }
+  }, [token])
+
+  async function authenticate(action, details) {
+    const result = await action(details)
+    saveToken(result.token)
+    setToken(result.token)
+    setUser(result.user)
+    return result.user
+  }
+
+  function login(details) {
+    return authenticate(loginRequest, details)
+  }
+
+  function register(details) {
+    return authenticate(registerRequest, details)
+  }
+
+  async function updateProfile(changes) {
+    const result = await updateProfileRequest(token, changes)
+    setUser(result.user)
+    return result.user
   }
 
   function logout() {
-    localStorage.removeItem('communityhub:token')
-    localStorage.removeItem('communityhub:user')
+    saveToken(null)
+    setToken(null)
     setUser(null)
   }
 
-  const value = useMemo(() => ({ user, loading, login: (payload) => authenticate('/api/auth/login', payload), register: (payload) => authenticate('/api/auth/register', payload), logout }), [user, loading])
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={{ user, token, loading, login, register, updateProfile, logout }}>
+      {children}
+    </AuthContext.Provider>
+  )
 }
+
+function useAuth() {
+  const context = useContext(AuthContext)
+
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider')
+  }
+
+  return context
+}
+
+export { AuthProvider, useAuth }

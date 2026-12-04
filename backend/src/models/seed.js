@@ -1,4 +1,3 @@
-const bcrypt = require("bcryptjs");
 const Post = require("./Post");
 const User = require("./User");
 const { Counter } = require("./Counter");
@@ -39,20 +38,14 @@ const seedDatabase = async () => {
   }
 
   for (const user of seedUsers) {
-    const existing = await User.findOne({ id: user.id }).select("_id passwordHash");
+    const existing = await User.findOne({ id: user.id }).select("_id");
     if (!existing) {
       const now = new Date();
       await User.collection.insertOne({
         ...user,
-        passwordHash: await bcrypt.hash(process.env.SEED_PASSWORD || "communityhub-dev", 12),
         createdAt: now,
         updatedAt: now,
       });
-    } else if (!existing.passwordHash) {
-      await User.updateOne(
-        { id: user.id },
-        { $set: { passwordHash: await bcrypt.hash(process.env.SEED_PASSWORD || "communityhub-dev", 12) } }
-      );
     }
   }
 

@@ -36,7 +36,7 @@ function PostCard({ post, currentUserId, onToggleLike, onDeletePost }) {
           aria-pressed={isLiked}
           onClick={() => onToggleLike(post.id)}
         >
-          {'♡ Like'} · {post.likesCount ?? post.likes.length}
+          {isLiked ? '♥ Liked' : '♡ Like'} · {post.likes.length}
         </Button>
 
         <Link to={`/posts/${post.id}`}>Read post</Link>

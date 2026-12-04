@@ -173,11 +173,18 @@ connection smoke test, not a production API endpoint.
 | GET | `/api/health` / `/api/time` | API health status and current time |
 | POST | `/api/database-test` | Development-only MongoDB write/read smoke test |
 | GET | `/old-page` | Redirect example that points to `/new-page` |
+| POST | `/api/auth/register` / `/api/auth/login` | Register or log in; returns a bearer token |
+| GET | `/api/auth/me` | Get the authenticated member (bearer token required) |
+| GET / PATCH | `/api/users/me` | Read or update the authenticated member's own profile (bearer token required) |
 | GET | `/api/posts` | List posts; supports `author`, `search`, `page`, `limit`, `sort`, and `order` query parameters |
 | GET | `/api/posts/:id` | Get a post |
-| POST | `/api/posts` | Create a post (`title`, `content`, `author`) |
-| PUT | `/api/posts/:id` | Replace a post (`title`, `content`, `author`) |
-| DELETE | `/api/posts/:id` | Delete a post |
-| GET / POST | `/api/posts/:postId/comments` | List or add comments for a post |
-| DELETE | `/api/posts/:postId/comments/:commentId` | Delete a comment |
+| POST | `/api/posts` | Create a post (`title`, `content`); bearer token required; author is taken from the token |
+| PUT | `/api/posts/:id` | Update your own post, or any post as an admin (`title`, `content`); bearer token required |
+| DELETE | `/api/posts/:id` | Delete your own post; bearer token required |
+| GET | `/api/posts/:postId/comments` | List comments for a post |
+| POST | `/api/posts/:postId/comments` | Add a comment (`content`); bearer token required; author is taken from the token |
+| DELETE | `/api/posts/:postId/comments/:commentId` | Delete your own comment; bearer token required |
 | GET / POST | `/api/users` | List users or create a validated user |
+| GET | `/api/users/:id/posts` | List posts linked to a member, with a legacy author-name fallback |
+| GET | `/api/users/me` | Get the authenticated member's profile |
+| PUT / PATCH | `/api/users/me` | Update the authenticated member's name and/or username |
