@@ -25,8 +25,9 @@ function CreatePost({ onCreatePost }) {
       <h2 id="create-post-heading">Create a post</h2>
 
       <form onSubmit={handleSubmit}>
-        <label htmlFor="post-title">Post title</label>
+        <label className="ui-input__label" htmlFor="post-title">Post title</label>
         <input
+          className="ui-input__control"
           id="post-title"
           type="text"
           value={title}
