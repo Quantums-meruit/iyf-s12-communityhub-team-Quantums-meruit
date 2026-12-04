@@ -11,6 +11,7 @@ const commentSchema = new mongoose.Schema(
       message: "Post ID must be an integer",
     } },
     author: { type: String, required: true, trim: true, minlength: 1 },
+    authorId: { type: mongoose.Schema.Types.ObjectId, ref: "User", index: true },
     content: { type: String, required: true, trim: true, minlength: 1 },
   },
   { timestamps: true, versionKey: false }
@@ -19,6 +20,7 @@ const commentSchema = new mongoose.Schema(
 commentSchema.set("toJSON", {
   transform: (_document, result) => {
     delete result._id;
+    delete result.authorId;
     delete result.createdAt;
     delete result.updatedAt;
     return result;
