@@ -36,6 +36,9 @@ the browser bundle, so never put secrets or database credentials in them.
 Redeploy after changing an environment variable; Vite reads it during the
 build.
 
+The backend currently has no like endpoint. Like toggles remain local to the
+browser and are not synchronized across members or devices.
+
 ## Backend CORS handoff
 
 After Vercel creates the production domain, send that exact origin (including
