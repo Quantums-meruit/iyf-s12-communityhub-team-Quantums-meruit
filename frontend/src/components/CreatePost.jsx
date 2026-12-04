@@ -2,18 +2,21 @@ import { useState } from 'react'
 import Button from './Button.jsx'
 
 function CreatePost({ onCreatePost }) {
+  const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
 
   function handleSubmit(event) {
     event.preventDefault()
 
+    const trimmedTitle = title.trim()
     const trimmedContent = content.trim()
 
-    if (!trimmedContent) {
+    if (!trimmedTitle || !trimmedContent) {
       return
     }
 
-    onCreatePost(trimmedContent)
+    onCreatePost({ title: trimmedTitle, content: trimmedContent })
+    setTitle('')
     setContent('')
   }
 
@@ -22,6 +25,17 @@ function CreatePost({ onCreatePost }) {
       <h2 id="create-post-heading">Create a post</h2>
 
       <form onSubmit={handleSubmit}>
+        <label htmlFor="post-title">Post title</label>
+        <input
+          id="post-title"
+          type="text"
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          placeholder="Give your post a title"
+          maxLength={120}
+          required
+        />
+
         <label className="visually-hidden" htmlFor="post-content">
           What's on your mind?
         </label>
@@ -37,7 +51,7 @@ function CreatePost({ onCreatePost }) {
         <footer className="create-post__footer">
           <span>{content.length} characters</span>
 
-          <Button type="submit" disabled={!content.trim()}>
+          <Button type="submit" disabled={!title.trim() || !content.trim()}>
             Publish post
           </Button>
         </footer>
