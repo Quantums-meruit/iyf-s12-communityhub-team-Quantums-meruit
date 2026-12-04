@@ -33,6 +33,28 @@ describe('authentication API client', () => {
     )
   })
 
+  it('uses the configured production API origin for authentication requests', async () => {
+    vi.stubEnv('VITE_API_URL', 'https://communityhub-api.onrender.com/')
+    vi.resetModules()
+    const { login: productionLogin } = await import('./auth.js')
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ token: 'jwt-token' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await productionLogin({ email: 'member@example.com', password: 'secret1' })
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://communityhub-api.onrender.com/api/auth/login',
+      expect.objectContaining({ method: 'POST' }),
+    )
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
   it('sends registration details to the API', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ token: 'jwt-token', user: { id: 7 } }), {
