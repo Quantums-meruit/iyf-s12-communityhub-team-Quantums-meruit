@@ -14,9 +14,17 @@ const configuredOrigins = (process.env.CLIENT_ORIGIN || "")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
+if (process.env.NODE_ENV === "production" && configuredOrigins.length === 0) {
+  throw new Error("CLIENT_ORIGIN must be configured in production");
+}
+
+if (process.env.NODE_ENV !== "production" && configuredOrigins.length === 0) {
+  configuredOrigins.push("http://localhost:5173");
+}
+
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || configuredOrigins.length === 0 || configuredOrigins.includes(origin)) {
+    if (!origin || configuredOrigins.includes(origin)) {
       return callback(null, true);
     }
     const error = new Error("Origin is not allowed by CORS");

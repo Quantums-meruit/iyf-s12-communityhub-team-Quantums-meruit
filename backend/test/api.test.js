@@ -2,6 +2,8 @@ const assert = require("node:assert/strict");
 const { after, before, beforeEach, test } = require("node:test");
 const mongoose = require("mongoose");
 const { MongoMemoryServer } = require("mongodb-memory-server");
+process.env.NODE_ENV = "test";
+process.env.CLIENT_ORIGIN = "http://localhost:5173";
 const app = require("../src/app");
 const seedDatabase = require("../src/models/seed");
 const Post = require("../src/models/Post");
@@ -55,6 +57,20 @@ test("CommunityHub API supports posts, users, comments, and validation", async (
     assert.equal(healthResponse.status, 200);
     assert.equal(health.status, "OK");
     assert.ok(Number.isFinite(Date.parse(health.timestamp)));
+
+    const allowedOriginResponse = await fetch(`${baseUrl}/api/health`, {
+      headers: { origin: "http://localhost:5173" },
+    });
+    assert.equal(allowedOriginResponse.status, 200);
+    assert.equal(
+      allowedOriginResponse.headers.get("access-control-allow-origin"),
+      "http://localhost:5173"
+    );
+
+    const deniedOriginResponse = await fetch(`${baseUrl}/api/health`, {
+      headers: { origin: "https://untrusted.example" },
+    });
+    assert.equal(deniedOriginResponse.status, 403);
 
     const redirectResponse = await fetch(`${baseUrl}/old-page`, {
       redirect: "manual",
