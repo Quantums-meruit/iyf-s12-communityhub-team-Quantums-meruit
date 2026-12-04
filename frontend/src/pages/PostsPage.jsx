@@ -73,7 +73,7 @@ function PostsPage() {
               posts={filteredPosts}
               onToggleLike={likePost}
               onDeletePost={removePost}
-              currentUserId={currentUser.id}
+              currentUserId={currentUser?.id}
             />
           )}
         </section>
