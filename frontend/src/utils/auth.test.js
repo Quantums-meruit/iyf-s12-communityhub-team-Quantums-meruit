@@ -9,6 +9,7 @@ import {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 describe('authentication API client', () => {
@@ -51,7 +52,6 @@ describe('authentication API client', () => {
       'https://communityhub-api.onrender.com/api/auth/login',
       expect.objectContaining({ method: 'POST' }),
     )
-    vi.unstubAllEnvs()
     vi.resetModules()
   })
 
