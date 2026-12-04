@@ -11,12 +11,12 @@ const startServer = async () => {
   try {
     await connectDB();
 
-    if (process.env.SEED_DATABASE === "true") {
+    if (NODE_ENV === "development") {
       await seedDatabase();
-      console.log("Database seed complete");
+      console.log("Development database seed complete");
     }
 
-    return app.listen(PORT, () => {
+    app.listen(PORT, () => {
       console.log(`Server is running on http://localhost:${PORT}`);
       console.log(`Running in ${NODE_ENV} mode`);
     });
