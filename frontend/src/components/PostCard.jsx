@@ -3,6 +3,7 @@ import Button from './Button.jsx'
 
 function PostCard({ post, currentUserId, onToggleLike, onDeletePost }) {
   const isLiked = post.likes.includes(currentUserId)
+  const likeCount = post.likeCount ?? post.likes.length
   const isAuthor = post.author.id === currentUserId
 
   const formattedDate = post.createdAt
@@ -36,7 +37,7 @@ function PostCard({ post, currentUserId, onToggleLike, onDeletePost }) {
           aria-pressed={isLiked}
           onClick={() => onToggleLike(post.id)}
         >
-          {isLiked ? '♥ Liked' : '♡ Like'} · {post.likes.length}
+          {isLiked ? '♥ Liked' : '♡ Like'} · {likeCount}
         </Button>
 
         <Link to={`/posts/${post.id}`}>Read post</Link>

@@ -1,6 +1,6 @@
-const configuredApiUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '')
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '')
 const API_BASE_URL = configuredApiUrl
-  ? (configuredApiUrl.endsWith('/api') ? configuredApiUrl : `${configuredApiUrl}/api`)
+  ? `${configuredApiUrl.replace(/\/api$/, '')}/api`
   : '/api'
 
 async function request(path, { token, body, ...options } = {}) {
