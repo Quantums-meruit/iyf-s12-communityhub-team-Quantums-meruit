@@ -33,13 +33,8 @@ describe('shared API client', () => {
     const { apiRequest } = await import('./api.js')
     await apiRequest('/api/posts')
 
-    expect(fetchMock).toHaveBeenCalledWith(
-      'https://communityhub-api.onrender.com/api/posts',
-      expect.objectContaining({
-        headers: expect.objectContaining({
-          Authorization: 'Bearer jwt-token',
-        }),
-      }),
-    )
+    const [requestUrl, requestOptions] = fetchMock.mock.calls[0]
+    expect(requestUrl).toBe('https://communityhub-api.onrender.com/api/posts')
+    expect(requestOptions.headers.get('Authorization')).toBe('Bearer jwt-token')
   })
 })
