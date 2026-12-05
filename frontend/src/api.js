@@ -1,6 +1,6 @@
 const configuredApiUrl = import.meta.env.VITE_API_URL?.trim()
 const normalizedApiUrl = configuredApiUrl
-  ? configuredApiUrl.replace(/\\/+$/, '').replace(/\\/api$/, '')
+  ? configuredApiUrl.replace(/\/+$/, '').replace(/\/api$/, '')
   : ''
 
 export const API_URL = (
