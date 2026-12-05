@@ -1,8 +1,11 @@
 const configuredApiUrl = import.meta.env.VITE_API_URL?.trim()
+const normalizedApiUrl = configuredApiUrl
+  ? configuredApiUrl.replace(/\\/+$/, '').replace(/\\/api$/, '')
+  : ''
 
 export const API_URL = (
-  configuredApiUrl || (import.meta.env.DEV ? 'http://localhost:3000' : '')
-).replace(/\/$/, '')
+  normalizedApiUrl || (import.meta.env.DEV ? 'http://localhost:3000' : '')
+)
 
 if (import.meta.env.PROD && !API_URL) {
   throw new Error('VITE_API_URL must be configured for production')
